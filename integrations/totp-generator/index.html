@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TOTP Generator for n8n — Download &amp; Setup | ApiVault Labs</title>
+  <meta name="description" content="Download a tested n8n workflow for TOTP codes. Import the JSON, connect encrypted credentials, and check code expiry before the next step.">
+  <meta name="theme-color" content="#07100e">
+  <link rel="canonical" href="https://apivault-labs.github.io/integrations/totp-generator/">
+  <style>
+    :root{color-scheme:dark;--bg:#07100e;--panel:#0c1815;--line:#274237;--text:#edf8f3;--muted:#a3b9ae;--green:#5cf2a5}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px 24px 60px}a{color:var(--green);text-underline-offset:4px}nav{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0 26px;font-size:14px}nav a{text-decoration:none}header{padding:60px 0 36px}h1{font-size:clamp(34px,7vw,60px);line-height:1.08;letter-spacing:-.045em;margin:14px 0 22px}h2{font-size:25px;letter-spacing:-.025em;margin:0 0 14px}h3{font-size:18px;margin:0 0 8px}p{margin:12px 0;color:var(--muted)}strong{color:var(--text)}.eyebrow{color:var(--green);letter-spacing:.12em;text-transform:uppercase;font-size:12px;font-weight:700}.lead{font-size:19px;max-width:750px}.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:28px 0 18px}.button{display:inline-block;background:var(--green);color:#06100c;font-weight:750;padding:14px 22px;border-radius:9px;text-decoration:none}.button:hover{background:#a0f8c9}.button:focus-visible,a:focus-visible{outline:3px solid #eaf5dc;outline-offset:5px}.tag{font-size:13px}.panel{border:1px solid var(--line);border-radius:14px;padding:26px;background:var(--panel);margin:20px 0}.steps{padding-left:24px}.steps>li{padding:12px 0 16px 7px}.steps p{margin:8px 0}pre{background:#06100c;border:1px solid var(--line);border-radius:9px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65}code{font:inherit;font-family:ui-monospace,monospace;color:#dbf9e8;font-size:.9em;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.small{font-size:13px}.hash{overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:12px}.warning{border-left:3px solid var(--green);padding-left:16px}.footer{border-top:1px solid var(--line);padding-top:24px;margin-top:36px;font-size:13px;color:var(--muted)}@media(max-width:620px){main{padding-inline:18px}.grid{grid-template-columns:1fr;gap:10px}header{padding-top:42px}.panel{padding:20px}.actions{align-items:flex-start;flex-direction:column}.steps{padding-left:18px}}
+  </style>
+</head>
+<body>
+<main>
+  <nav aria-label="Navigation"><a href="/">ApiVault Labs</a><a href="https://apify.com/apivault_labs/totp-generator">Open TOTP Generator on Apify ↗</a></nav>
+  <header>
+    <div class="eyebrow">n8n workflow · Version 1</div>
+    <h1>A TOTP code, ready<br>for your next step.</h1>
+    <p class="lead">Generate a code from your authenticator key, track the Apify run, and check that enough time remains before continuing.</p>
+    <div class="actions"><a class="button" href="workflow.v1.json" download="totp-generator-n8n-v1.json">Download n8n workflow ↓</a><a href="https://github.com/apivault-labs/apivault-labs.github.io/blob/main/integrations/totp-generator/README.md">Full setup guide</a></div>
+    <p class="tag">Standard n8n nodes · No community package · No credentials in the download</p>
+  </header>
+  <section class="panel" aria-labelledby="setup">
+    <h2 id="setup">Import in three steps</h2>
+    <ol class="steps">
+      <li><h3>Import the JSON</h3><p>Download the file. In n8n, choose <strong>Import from File</strong> and select it. The workflow starts manually and is inactive by default.</p><p class="small">Prefer importing by URL? Use <a href="https://raw.githubusercontent.com/apivault-labs/apivault-labs.github.io/main/integrations/totp-generator/workflow.v1.json">this public JSON URL</a>.</p></li>
+      <li><h3>Connect your encrypted credentials</h3><p>On <strong>Start TOTP run</strong>, choose a <strong>Custom Auth</strong> credential with this JSON. Replace the placeholders inside the credential editor:</p>
+        <pre><code>{
+  "headers": {"Authorization": "Bearer YOUR_APIFY_API_TOKEN"},
+  "body": {"secret": "YOUR_TOTP_SECRET_OR_URI"}
+}</code></pre>
+        <p>For <strong>Read run status</strong>, <strong>Read OUTPUT</strong> and <strong>Read ERRORS</strong>, choose a separate <strong>Header Auth</strong> credential: Name <code>Authorization</code>, Value <code>Bearer YOUR_APIFY_API_TOKEN</code>. Keep the TOTP key out of these GET credentials.</p>
+        <p class="small">If your n8n version supports allowed domains, restrict both credentials to <code>api.apify.com</code>. Never put your real key in an exported workflow.</p>
+      </li>
+      <li><h3>Execute and branch on the result</h3><p>Review <strong>Settings</strong>, select <strong>Execute workflow</strong>, then connect <strong>Result</strong> to an IF node that checks <code>ok === true</code>. Only its true branch should use <code>code</code>. Recheck <code>validUntil</code> immediately before using it.</p><p class="small">Use only a key you own or are authorized to use. No login or message delivery is included.</p></li>
+    </ol>
+  </section>
+  <section class="panel grid" aria-label="Behavior and price">
+    <div><h2>Errors are handled</h2><p>Expired codes, invalid input and insufficient budget return <code>ok: false</code> without forwarding a code. A green n8n execution alone does not mean a code was issued.</p><p>No automatic paid regeneration. If a start or billing reply is lost, inspect the existing Apify run before trying again.</p></div>
+    <div><h2>Know the cost</h2><p><strong>$0.10 per 1,000 delivered codes</strong>, plus Apify resources. No subscription or separate Actor start fee. Check <a href="https://apify.com/apivault_labs/totp-generator/pricing">current pricing</a>.</p><p>A code rejected later by n8n for being too close to expiry may already have incurred a result event. The run budget is not a guarantee of total platform cost.</p></div>
+  </section>
+  <section class="panel" aria-labelledby="tested"><h2 id="tested">Tested before sharing</h2><p><strong>n8n 2.47.7 · Node 24 · 14 November 2026.</strong> Twelve fixture scenarios and three real runs against TOTP Generator 0.3.1 passed. The successful code arrived with 9.087 seconds remaining. One successful result registered one event; invalid input and insufficient budget registered zero.</p><p class="small">The download is the exact tested JSON. It is an importable example, not an n8n-verified community node. Older releases and n8n Cloud UI were not tested.</p><p class="hash">SHA256: 491d90eda82b355dd960bdc0c7122ec5bb2c16a82be5a2b6e1eb106418eb9e49</p><a class="small" href="SHA256SUMS.txt">Checksum file</a></section>
+  <section class="warning" aria-label="Retention"><p class="small">The export contains no credentials or pinned data and disables saving workflow execution history. It does not control every instance log, backup or downstream node. Secrets exist in memory, and Apify OUTPUT follows platform retention rules. This is not a zero-retention service.</p></section>
+  <footer class="footer">ApiVault Labs · <a href="https://apify.com/apivault_labs/totp-generator">TOTP Generator</a> · <a href="https://github.com/apivault-labs/apivault-labs.github.io/tree/main/integrations/totp-generator">Public source and setup</a></footer>
+</main>
+</body>
+</html>
