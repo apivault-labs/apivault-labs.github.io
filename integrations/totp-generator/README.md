@@ -7,7 +7,9 @@ Only standard n8n nodes are used. No community package is needed.
 
 ## Setup
 
-1. In n8n choose **Import from File** and select `workflow.v1.json`.
+1. In n8n choose **Import from File** and select the downloaded JSON. The page's
+   download button saves it as `totp-generator-n8n-v1.json`; the direct URL is
+   named `workflow.v1.json`. Both contain the same workflow.
 2. Create a **Custom Auth** credential for **Start TOTP run**. Its JSON is:
 
    ```json
