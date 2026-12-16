@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Skip Trace Cost Calculator | API Vault Labs</title>
+<meta name="description" content="Estimate Skip Trace People Finder fees on Apify by plan, number of independent searches and matches per search. No contact data needed.">
+<link rel="canonical" href="https://apivault-labs.github.io/skip-trace-calculator/">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#10243e;font:17px/1.5 system-ui}main{max-width:960px;margin:auto;padding:5vh 5%}a{color:#1652b9}header{font-weight:750;letter-spacing:.06em}h1{font-size:clamp(34px,5vw,55px);letter-spacing:-.05em;line-height:1.04;margin-bottom:12px}section{display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px #173a6412;margin:32px 0}form,article{padding:32px}article{background:#102b49;color:white}label{display:block;font-weight:600;font-size:15px}input,select{width:100%;margin:6px 0 17px;padding:12px;font:inherit;border:1px solid #aebed3;border-radius:7px;background:white;color:inherit}output{display:block;color:#62efcd;font-size:clamp(29px,4vw,47px);font-weight:bold;overflow-wrap:anywhere}article a{background:#62efcd;color:#102b49;padding:12px 16px;display:inline-block;text-decoration:none;border-radius:7px;font-weight:bold}small{display:block;margin:18px 0;color:#d0ddee}footer{margin-top:24px;border-top:1px solid #cfdae7;padding:15px 0}footer a{display:inline-block;margin:5px 16px 5px 0}@media(max-width:680px){section{grid-template-columns:1fr}}
+</style>
+<main><header><a href="/">API VAULT LABS</a> / FREE TOOLS</header>
+<h1>Skip trace cost calculator</h1>
+<p>Set a match limit before you run People Finder. Only numbers enter this calculator. Everything stays in your browser.</p>
+<section><form id="plan"><label>Apify plan<select id="rate"><option value="6">Free · $6 per 1,000</option><option value="5">Bronze · $5 per 1,000</option><option value="4">Silver · $4 per 1,000</option><option value="3">Gold and above · $3 per 1,000</option></select></label>
+<label>Independent searches<input id="count" type="number" value="1000" min="1" max="1000000" required></label>
+<label>Match limit per search<input id="cap" type="number" value="1" min="1" max="1000" required></label></form>
+<article aria-live="polite">Maximum match fees<output id="cost"></output><div id="rows"></div><small>Excludes Actor start and platform usage. Empty lookups add no match fees. Actual matches and contact availability vary.</small><a href="https://apify.com/apivault_labs/skip-trace-people-finder?utm_source=skip_trace_calculator">Open People Finder ↗</a></article></section>
+<h2>How much does one search cost?</h2><p>On Free, one delivered match costs $0.006. A search capped at three can add up to $0.018 in match fees. Each name, address, phone or email is a separate search, even if they refer to the same person. Check <a href="https://apify.com/apivault_labs/skip-trace-people-finder/pricing">current pricing</a> before running.</p>
+<p>Use only authorized records. Review matches manually. Do not use for credit, employment, housing or insurance screening.</p>
+<footer><a href="https://github.com/apivault-labs/n8n-nodes-apivault-skip-trace/tree/main/cloud">n8n coverage report</a><a href="https://github.com/apivault-labs/n8n-nodes-apivault-skip-trace/tree/main/make">Make CSV workflow</a><a href="https://github.com/apivault-labs/skip-trace-people-finder-python">Python SDK</a></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+function update(){
+ const valid=el('plan').checkValidity(), n=Number(el('count').value)*Number(el('cap').value);
+ el('cost').textContent=valid?(n*Number(el('rate').value)/1000).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:3}):'—';
+ el('rows').textContent=valid?'Up to '+n.toLocaleString('en-US')+' delivered matches':'Enter whole numbers within the limits.';
+}
+el('plan').oninput=update;el('plan').onsubmit=e=>e.preventDefault();update();
+</script></html>
