@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://apivault-labs.github.io/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://apivault-labs.github.io/lead-tools/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://apivault-labs.github.io/lead-tools/shopify-leads/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://apivault-labs.github.io/lead-tools/woocommerce-leads/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://apivault-labs.github.io/lead-tools/wordpress-leads/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://apivault-labs.github.io/lead-tools/wix-leads/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://apivault-labs.github.io/lead-tools/magento-leads/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://apivault-labs.github.io/custom/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-<url><loc>https://apivault-labs.github.io/lead-tools/</loc></url>
-<url><loc>https://apivault-labs.github.io/lead-tools/shopify-leads/</loc></url>
-<url><loc>https://apivault-labs.github.io/lead-tools/woocommerce-leads/</loc></url>
-<url><loc>https://apivault-labs.github.io/lead-tools/wordpress-leads/</loc></url>
-<url><loc>https://apivault-labs.github.io/lead-tools/wix-leads/</loc></url>
-<url><loc>https://apivault-labs.github.io/lead-tools/magento-leads/</loc></url>
-<url><loc>https://apivault-labs.github.io/skip-trace-calculator/</loc></url>
+  <url><loc>https://apivault-labs.github.io/skip-trace-calculator/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
