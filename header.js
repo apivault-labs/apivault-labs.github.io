@@ -93,10 +93,15 @@
     }
   }
   const tabs = new MutationObserver(showFeature);
-  tabs.observe(document.querySelector(".show-tabs"), { childList: true });
-  function catalog(saved) {
+  if (grid)
+    tabs.observe(document.querySelector(".show-tabs"), { childList: true });
+  function catalog(saved, query = "") {
     closeNav();
-    searchInput.value = "";
+    if (!grid) {
+      location.href = saved ? "/?saved=1#catalog" : "/#catalog";
+      return;
+    }
+    searchInput.value = query;
     if (!offline) sortSelect.value = "popular";
     onlySaved = savedRow.input.checked = saved;
     Object.values(selected).forEach((set) => set.clear());
@@ -109,10 +114,38 @@
     $("catalog").tabIndex = -1;
     $("catalog").focus({ preventScroll: true });
   }
+  const hero = $("heroSearch");
+  if (hero) {
+    const query = $("heroQuery");
+    function actorCount() {
+      if (actors.length)
+        query.placeholder =
+          "Search " + actors.length + " Actors by platform or task";
+    }
+    actorCount();
+    document.addEventListener("catalog-ready", actorCount);
+    hero.onsubmit = (e) => {
+      e.preventDefault();
+      catalog(false, query.value.trim());
+    };
+    for (const button of document.querySelectorAll(".popular-queries button")) {
+      button.onclick = () => {
+        query.value = button.textContent.trim();
+        hero.requestSubmit();
+      };
+    }
+    const params = new URLSearchParams(location.search);
+    if (params.has("saved")) catalog(true);
+    if (params.has("feature") && /^[0-3]$/.test(params.get("feature"))) {
+      requestedTab = params.get("feature");
+      showFeature();
+    }
+  }
   nav.onclick = (e) => {
     const a = e.target.closest("a");
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
     closeNav();
+    if (!grid) return;
     if (a.id === "allActors") {
       e.preventDefault();
       catalog(false);
@@ -125,7 +158,10 @@
   $("goSaved").onclick = $("mobileSaved").onclick = () => catalog(true);
   function populate() {
     results.replaceChildren();
-    const { list, score } = searchActors(input.value);
+    const { list, score } =
+      typeof searchActors === "function"
+        ? searchActors(input.value)
+        : { list: [], score: () => 0 };
     const top = list
       .sort(
         (a, b) =>
@@ -134,7 +170,7 @@
       )
       .slice(0, 8);
     $("quickLabel").textContent = !actors.length
-      ? searchInput.disabled
+      ? searchInput?.disabled || (!grid && offline)
         ? "Catalog unavailable"
         : "Loading Actors…"
       : !top.length
@@ -172,6 +208,7 @@
     closeNav();
     if (!quick.open) {
       input.value = "";
+      document.dispatchEvent(new Event("request-catalog"));
       quick.showModal();
       populate();
     }

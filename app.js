@@ -62,7 +62,7 @@ function toolIcon(node, slug, brand) {
       node.replaceChildren(img);
       node.dataset.icon = "brand";
     };
-    img.src = "brands/" + brand + ".svg";
+    img.src = "/brands/" + brand + ".svg";
   }
 }
 
@@ -270,7 +270,7 @@ function clearFilters() {
   buildFilters();
   resetPage();
 }
-$("resetFilters").onclick = clearFilters;
+if (grid) $("resetFilters").onclick = clearFilters;
 function searchActors(query) {
   const words = normalize(query).split(" ").filter(Boolean);
   const exact = actors.find(
@@ -427,7 +427,9 @@ function bookmark(btn, a) {
   };
 }
 function updateSavedCount() {
-  const count = actors.filter((a) => bookmarks.has(a.name)).length;
+  const count = actors.length
+    ? actors.filter((a) => bookmarks.has(a.name)).length
+    : bookmarks.size;
   savedRow.count.textContent = count;
   for (const badge of document.querySelectorAll(".saved-count")) {
     badge.hidden = !count;
@@ -455,7 +457,7 @@ function suggest(list) {
   if (
     !searchInput.value.trim() ||
     !list.length ||
-    document.activeElement !== searchInput
+    !document.activeElement.matches("input,textarea,select")
   )
     return;
   suggestions.replaceChildren();
@@ -479,47 +481,49 @@ function suggest(list) {
   suggestions.hidden = false;
   searchInput.setAttribute("aria-expanded", "true");
 }
-searchInput.onkeydown = (e) => {
-  if (suggestions.hidden) return;
-  if (e.key === "Escape") {
-    e.preventDefault();
-    closeSuggestions();
-  }
-  if (e.key === "Enter") {
-    e.preventDefault();
-    if (activeOption >= 0) suggestions.children[activeOption].click();
-    else closeSuggestions();
-  }
-  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-    e.preventDefault();
-    const n = suggestions.children.length;
-    activeOption =
-      activeOption < 0
-        ? e.key === "ArrowUp"
-          ? n - 1
-          : 0
-        : (activeOption + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
-    [...suggestions.children].forEach((el, i) =>
-      el.setAttribute("aria-selected", activeOption === i),
-    );
-    const opt = suggestions.children[activeOption];
-    searchInput.setAttribute("aria-activedescendant", opt.id);
-    opt.scrollIntoView({ block: "nearest" });
-  }
-};
-document.addEventListener("pointerdown", (e) => {
-  if (!e.target.closest(".search")) closeSuggestions();
-});
-searchInput.onblur = closeSuggestions;
-$("openFilters").onclick = () => {
-  drawer.insertBefore(filters, drawer.querySelector("form"));
-  drawer.showModal();
-};
-drawer.onclose = () => $("rail").append(filters);
-matchMedia("(min-width: 941px)").onchange = (e) => {
-  if (e.matches) drawer.close();
-};
-for (const dialog of [drawer, prices, $("preview")]) {
+if (grid) {
+  searchInput.onkeydown = (e) => {
+    if (suggestions.hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeSuggestions();
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (activeOption >= 0) suggestions.children[activeOption].click();
+      else closeSuggestions();
+    }
+    if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      const n = suggestions.children.length;
+      activeOption =
+        activeOption < 0
+          ? e.key === "ArrowUp"
+            ? n - 1
+            : 0
+          : (activeOption + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+      [...suggestions.children].forEach((el, i) =>
+        el.setAttribute("aria-selected", activeOption === i),
+      );
+      const opt = suggestions.children[activeOption];
+      searchInput.setAttribute("aria-activedescendant", opt.id);
+      opt.scrollIntoView({ block: "nearest" });
+    }
+  };
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".search")) closeSuggestions();
+  });
+  searchInput.onblur = closeSuggestions;
+  $("openFilters").onclick = () => {
+    drawer.insertBefore(filters, drawer.querySelector("form"));
+    drawer.showModal();
+  };
+  drawer.onclose = () => $("rail").append(filters);
+  matchMedia("(min-width: 941px)").onchange = (e) => {
+    if (e.matches) drawer.close();
+  };
+}
+for (const dialog of [drawer, prices, $("preview")].filter(Boolean)) {
   dialog.querySelector(".dismiss").onclick = () => dialog.close();
   dialog.onclick = (e) => {
     if (e.target === dialog) {
@@ -627,7 +631,7 @@ function layout(view) {
   }
 }
 try {
-  layout(localStorage.getItem("av-layout"));
+  if (grid) layout(localStorage.getItem("av-layout"));
 } catch {
   layout("grid");
 }
@@ -757,7 +761,7 @@ function openPreview(a, link, caption) {
   save.onclick = () => {
     toggleSaved(a);
     syncSave();
-    if (!onlySaved) {
+    if (grid && !onlySaved) {
       const card = [...grid.querySelectorAll(".actor-card")].find(
         (card) => card.dataset.name === a.name,
       );
@@ -803,50 +807,70 @@ async function init() {
   const status = document.querySelector(".live-dot");
   try {
     actors = await fetchCatalog();
-    status.textContent = "Live from Apify";
+    if (status) status.textContent = "Live from Apify";
   } catch {
     offline = true;
     try {
-      actors = await (await fetch("catalog.json")).json();
-      status.textContent = "Saved catalog";
-      sortSelect.value = "name";
-      sortSelect.disabled = true;
+      actors = await (await fetch("/catalog.json")).json();
+      if (status) status.textContent = "Saved catalog";
+      if (grid) {
+        sortSelect.value = "name";
+        sortSelect.disabled = true;
+      }
     } catch {
-      resultCount.textContent = "Catalog unavailable";
-      grid.innerHTML =
-        '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify ↗</a></div>';
-      searchInput.disabled = sortSelect.disabled = true;
+      if (grid) {
+        resultCount.textContent = "Catalog unavailable";
+        grid.innerHTML =
+          '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify ↗</a></div>';
+        searchInput.disabled = sortSelect.disabled = true;
+      }
       document.dispatchEvent(new Event("catalog-ready"));
       return;
     }
   }
   actors.forEach(prepare);
+  if (!grid) {
+    updateSavedCount();
+    document.dispatchEvent(new Event("catalog-ready"));
+    return;
+  }
   buildFilters();
   render();
   document.dispatchEvent(new Event("catalog-ready"));
   initShowcase(actors, offline);
 }
 
-searchInput.addEventListener("input", () => {
-  visible = 12;
-  render(true);
-});
-sortSelect.addEventListener("change", () => {
-  visible = 12;
-  render();
-});
-loadMore.addEventListener("click", () => {
-  visible += 12;
-  render();
-});
-document.addEventListener("keydown", (e) => {
-  if (
-    e.key === "/" &&
-    !document.querySelector("dialog[open]") &&
-    document.activeElement !== searchInput
-  ) {
-    e.preventDefault();
-    searchInput.focus();
-  }
-});
-init();
+if (grid) {
+  searchInput.addEventListener("input", () => {
+    visible = 12;
+    render(true);
+  });
+  sortSelect.addEventListener("change", () => {
+    visible = 12;
+    render();
+  });
+  loadMore.addEventListener("click", () => {
+    visible += 12;
+    render();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "/" &&
+      !document.querySelector("dialog[open]") &&
+      !document.activeElement.matches("input,textarea,select")
+    ) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+  init();
+} else {
+  updateSavedCount();
+  document.addEventListener(
+    "request-catalog",
+    () => {
+      if (!actors.length) init();
+    },
+    { once: true },
+  );
+}

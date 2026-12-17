@@ -95,7 +95,7 @@ header .theme-toggle:hover {
   background: var(--bg);
   color: var(--text);
 }
-[data-theme="dark"][data-page="home"] {
+[data-theme="dark"]:is([data-page="home"],[data-page="planner"]) {
   .sky {
     background:
       radial-gradient(

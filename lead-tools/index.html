@@ -1,21 +1,467 @@
 <!doctype html>
-<html data-page="leads" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Free store lead filter builder and domain deduplicator | ApiVault Labs</title><meta name="description" content="Choose a platform, preview the row cost and build an Apify search. You can also clean a list of domains locally. No account or API key needed here."><link rel="canonical" href="https://apivault-labs.github.io/lead-tools/"><meta property="og:title" content="Free store lead filter builder and domain deduplicator | ApiVault Labs"><meta property="og:url" content="https://apivault-labs.github.io/lead-tools/"><meta property="og:description" content="Choose a platform, preview the row cost and build an Apify search. You can also clean a list of domains locally. No account or API key needed here."><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script><script src="../theme.js"></script>
-<link rel="stylesheet" href="../theme.css">
-</head>
-<body><header><a href="/"><b>ApiVault Labs</b></a><a href="#clean">Clean a domain list ↓</a></header><main>
-<h1>Plan your next store lead export</h1><p>Choose a platform, preview the row cost and build an Apify search. You can also clean a list of domains locally. No account or API key needed here.</p><nav><a href="./shopify-leads/">Shopify</a><a href="./woocommerce-leads/">WooCommerce</a><a href="./wordpress-leads/">WordPress</a><a href="./wix-leads/">Wix</a><a href="./magento-leads/">Magento</a></nav>
-<div class="panel"><div id="settings"><h2>Search filters</h2><div class="controls">
-<label>Platform<select id="platform"><option value="shopify" selected>Shopify</option><option value="woocommerce" >WooCommerce</option><option value="wordpress" >WordPress</option><option value="wix" >Wix</option><option value="magento" >Magento</option></select></label>
-<label>Country<select id="country"><option value="US" selected>United States</option><option value="GB" >United Kingdom</option><option value="CA" >Canada</option><option value="AU" >Australia</option><option value="DE" >Germany</option><option value="FR" >France</option><option value="NL" >Netherlands</option><option value="IN" >India</option><option value="ES" >Spain</option><option value="BR" >Brazil</option></select></label>
-<label>Action<select id="mode"><option value="count">Count matches</option><option value="export">Export contacts</option></select></label>
-<label>Row limit<input id="qty" type="number" value="50" min="1" max="10000" required></label>
-<label><input id="email" type="checkbox" checked> Has email</label><label><input id="phone" type="checkbox" > Has phone</label></div>
-<p><small>Paste the JSON into Website Leads on Apify. Check the filters before starting. Count reads segment totals from COUNT_SUMMARY. Export delivers records to a dataset.</small></p><a href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/cloud/count.json">Get the matching n8n starter ↗</a></div>
-<div class="result"><div class="row"><span>Maximum row cost</span><output id="price">$0.00</output></div><small>$3 per 1,000 rows. Add $0.00005 per GB at startup and any platform fees. No run starts here.</small>
-<pre id="json"></pre><div class="row"><button id="copy">Copy JSON</button><a class="btn" href="https://apify.com/apivault_labs/website-leads-database?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=planner" target="_blank" rel="noopener">Open Apify ↗</a></div><small id="status" role="status"></small></div></div>
-<section><h2>Compare five source groups</h2><p>Source records on December 16, 2026, before country or contact filters. Groups overlap. Use a count to check your segment before ordering rows.</p><div class="strip"><a href="./shopify-leads/">Shopify</a><i style="width:43.70%"></i><span>6,791,036</span></div><div class="strip"><a href="./woocommerce-leads/">WooCommerce</a><i style="width:41.52%"></i><span>6,453,567</span></div><div class="strip"><a href="./wordpress-leads/">WordPress</a><i style="width:100.00%"></i><span>15,541,544</span></div><div class="strip"><a href="./wix-leads/">Wix</a><i style="width:57.48%"></i><span>8,933,266</span></div><div class="strip"><a href="./magento-leads/">Magento</a><i style="width:0.68%"></i><span>105,302</span></div><p><a href="https://apify.com/apivault_labs/website-leads-database">View all 15 source groups on Apify</a></p></section>
-<section id="clean"><h2>Remove duplicate domains</h2><p>Paste one URL or hostname per line. This strips paths and www, keeps other subdomains and skips invalid entries. Your list stays in this tab.</p>
-<textarea id="raw" aria-label="URLs or hostnames" rows="4" placeholder="https://www.example.org/store&#10;example.org"></textarea><div class="row"><button id="dedup">Clean my list</button><span id="summary" role="status"></span></div><pre id="cleaned"></pre></section>
-<section><h2>Automate your next list</h2><p>Start with 10 records for $0.03 in row charges. Download a CSV, update a Google Sheet by domain or import a Make blueprint. Each starter runs manually.</p><nav><a href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/tree/main/cloud">10 n8n workflows</a><a href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/tree/main/make">Make blueprint</a><a href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/tree/main/cloud#claude-and-chatgpt">Claude and ChatGPT setup</a><a href="./">All lead tools</a></nav></section></main>
-<footer>ApiVault Labs <a href="https://apify.com/apivault_labs/website-leads-database/pricing">Check current pricing ↗</a></footer></body></html>
+<html lang="en" data-page="planner">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Free store lead filter builder and domain deduplicator | Apivault Labs
+    </title>
+    <meta
+      name="description"
+      content="Choose a platform, preview the row cost and build an Apify search. You can also clean a list of domains locally. No account or API key needed here."
+    />
+    <link rel="canonical" href="https://apivault-labs.github.io/lead-tools/" />
+    <meta
+      property="og:title"
+      content="Free store lead filter builder and domain deduplicator | Apivault Labs"
+    />
+    <meta
+      property="og:url"
+      content="https://apivault-labs.github.io/lead-tools/"
+    />
+    <meta
+      property="og:description"
+      content="Choose a platform, preview the row cost and build an Apify search. You can also clean a list of domains locally. No account or API key needed here."
+    />
+    <link rel="icon" href="/apivault.webp" />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/home.css?v=20" />
+    <link rel="stylesheet" href="/theme.css?v=3" />
+    <link rel="stylesheet" href="/catalog.css?v=2" />
+    <link rel="stylesheet" href="/header.css" />
+    <link rel="stylesheet" href="/lead-tools/style.css?v=2" />
+  </head>
+  <body id="top">
+    <header id="siteHeader">
+      <div class="topbar">
+        <div class="shell bar-inner">
+          <a class="brand" href="/"
+            ><img src="/apivault.webp" width="44" alt="" />Apivault Labs</a
+          >
+          <nav id="nav" aria-label="Main">
+            <details>
+              <summary>Catalog</summary>
+              <div class="nav-options">
+                <a href="/#catalog" id="allActors">All Actors</a>
+                <a href="/?feature=0#featured" data-feature="0">Most popular</a>
+                <a href="/?feature=1#featured" data-feature="1">Trending</a>
+                <a href="/?feature=2#featured" data-feature="2">New releases</a>
+                <a href="/?feature=3#featured" data-feature="3">Top rated</a>
+              </div>
+            </details>
+            <details>
+              <summary>Free tools</summary>
+              <div class="nav-options">
+                <a href="/lead-tools/">Lead tools</a>
+                <a href="/skip-trace-calculator/">Skip trace calculator</a>
+              </div>
+            </details>
+            <a href="/#services">Custom development</a>
+          </nav>
+          <div class="bar-buttons">
+            <button
+              id="findActor"
+              class="nav-icon"
+              aria-label="Search Actors"
+              aria-keyshortcuts="Control+k Meta+k"
+              title="Search Actors (Ctrl + K)"
+              aria-haspopup="dialog"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="7.5" />
+                <path d="m16 16 5 5" />
+              </svg>
+            </button>
+            <button
+              id="goSaved"
+              class="nav-icon"
+              title="Saved Actors"
+              aria-label="Saved Actors"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.5-7 4.5v-17a1 1 0 0 1 1-1Z"
+                /></svg
+              ><span class="saved-count" hidden></span>
+            </button>
+            <a
+              class="btn dark"
+              href="https://apify.com/apivault_labs"
+              target="_blank"
+              rel="noreferrer"
+              ><img
+                src="/brands/apify-symbol.svg"
+                width="30"
+                height="30"
+                alt=""
+              />Apify Store <span aria-hidden="true">↗</span></a
+            >
+            <button
+              id="menu"
+              class="nav-icon"
+              aria-label="Open menu"
+              aria-controls="mobileNav"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <dialog id="mobileNav" aria-label="Main menu">
+        <div class="drawer-heading">
+          Menu<button
+            class="nav-icon exit-nav"
+            autofocus
+            aria-label="Close menu"
+          >
+            ×
+          </button>
+        </div>
+        <button id="mobileFind">Search Actors</button>
+        <button id="mobileSaved">
+          Saved Actors <span class="saved-count" hidden></span>
+        </button>
+        <div id="mobileLinks"></div>
+        <div id="mobileTheme">Appearance</div>
+      </dialog>
+    </header>
+    <dialog id="quickSearch" aria-label="Search Actors">
+      <div class="quick-input">
+        <input
+          id="quickQuery"
+          type="search"
+          autocomplete="off"
+          placeholder="Search Actors, platforms or tasks"
+          aria-label="Search all Actors"
+          autofocus
+        />
+        <button class="nav-icon exit-nav" aria-label="Close search">×</button>
+      </div>
+      <div id="quickLabel" role="status"></div>
+      <div id="quickResults"></div>
+    </dialog>
+
+    <main class="planner">
+      <div class="lead-hero">
+        <div class="shell">
+          <div class="crumb">
+            <a href="/">Home</a> / <a href="/lead-tools/#tools">Free tools</a> /
+            Lead tools
+          </div>
+          <h1>Plan your <em>lead export</em></h1>
+          <p>
+            Choose a platform, preview the row cost and build an Apify search.
+            You can also clean a list of domains locally. No account or API key
+            needed here.
+          </p>
+          <div id="tools">
+            <a href="#builder">Export planner ↓</a
+            ><a href="#clean">Domain cleaner ↓</a
+            ><a href="#connect">Integrations ↓</a>
+          </div>
+        </div>
+      </div>
+      <div class="shell">
+        <section id="sources">
+          <h2>Explore by platform</h2>
+          <div class="sources">
+            <a href="/lead-tools/shopify-leads/"
+              ><img
+                src="/brands/shopify.svg"
+                width="32"
+                height="32"
+                alt=""
+              /><span>Shopify</span><b>6,791,036</b></a
+            ><a href="/lead-tools/woocommerce-leads/"
+              ><img
+                src="/brands/woo-mark.svg"
+                width="32"
+                height="32"
+                alt=""
+              /><span>WooCommerce</span><b>6,453,567</b></a
+            ><a href="/lead-tools/wordpress-leads/"
+              ><img
+                src="/brands/wordpress.svg"
+                width="32"
+                height="32"
+                alt=""
+              /><span>WordPress</span><b>15,541,544</b></a
+            ><a href="/lead-tools/wix-leads/"
+              ><img src="/brands/wix.svg" width="32" height="32" alt="" /><span
+                >Wix</span
+              ><b>8,933,266</b></a
+            ><a href="/lead-tools/magento-leads/"
+              ><img
+                src="/brands/magento.svg"
+                width="32"
+                height="32"
+                alt=""
+              /><span>Magento</span><b>105,302</b></a
+            >
+          </div>
+          <p class="hint">
+            Source records on Dec 16, 2026, before filters. Groups may overlap.
+            <a href="https://apify.com/apivault_labs/website-leads-database"
+              >All 15 sources ↗</a
+            >
+          </p>
+        </section>
+        <section id="builder">
+          <div id="settings">
+            <h2>Search filters</h2>
+            <div class="settings-grid">
+              <label
+                >Platform<select id="platform">
+                  <option value="shopify" selected>Shopify</option>
+                  <option value="woocommerce">WooCommerce</option>
+                  <option value="wordpress">WordPress</option>
+                  <option value="wix">Wix</option>
+                  <option value="magento">Magento</option>
+                </select></label
+              >
+              <label
+                >Country<input
+                  type="search"
+                  list="countries"
+                  id="country"
+                  value="United States"
+                  autocomplete="off"
+                  placeholder="Country or code"
+                  required
+              /></label>
+              <datalist id="countries"></datalist>
+              <label
+                >Action<select id="mode">
+                  <option value="count">Count matches</option>
+                  <option value="export">Export contacts</option>
+                </select></label
+              >
+              <label
+                >Row limit<input
+                  id="qty"
+                  type="number"
+                  min="1"
+                  max="250000"
+                  required
+                  value="50"
+              /></label>
+            </div>
+            <div class="checks">
+              <label
+                ><input id="email" type="checkbox" checked />Has email</label
+              >
+              <label><input id="phone" type="checkbox" />Has phone</label>
+              <label
+                ><input id="dedupe" type="checkbox" checked />Remove duplicate
+                domains</label
+              >
+            </div>
+            <p id="guide"></p>
+            <a
+              class="starter"
+              href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/cloud/count.json"
+              >Get the n8n starter ↗</a
+            >
+          </div>
+          <div class="estimate">
+            <div class="estimate-head">
+              <div>
+                <span id="costLabel">Maximum row cost</span
+                ><output id="price" aria-live="polite"></output>
+              </div>
+              <div><span>Requested rows</span><b id="rows"></b></div>
+            </div>
+            <p>
+              $3 per 1,000 delivered rows. Add $0.00005 per GB at startup
+              (minimum 1 GB) and any applicable platform fees.
+              <a
+                href="https://apify.com/apivault_labs/website-leads-database/pricing"
+                >Pricing ↗</a
+              >
+            </p>
+            <div class="code-title">Apify input <span>JSON</span></div>
+            <pre id="json" tabindex="0"></pre>
+            <div class="button-row">
+              <button id="copy" class="btn">Copy JSON</button
+              ><a
+                class="btn primary"
+                href="https://apify.com/apivault_labs/website-leads-database?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=planner"
+                target="_blank"
+                rel="noreferrer"
+                >Open Apify ↗</a
+              >
+            </div>
+            <div id="status" role="status"></div>
+          </div>
+        </section>
+        <section id="sample">
+          <h2>Sample contact export</h2>
+          <p>
+            Fictional records showing a few fields from the Contacts preset.
+            Actual results vary.
+          </p>
+          <div
+            class="sample-wrap"
+            tabindex="0"
+            role="region"
+            aria-label="Example export"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>Root domain</th>
+                  <th>Platform</th>
+                  <th>Country</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>pine.example</td>
+                  <td class="sample-platform"></td>
+                  <td class="sample-country"></td>
+                  <td>hello@pine.example</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>tide.example</td>
+                  <td class="sample-platform"></td>
+                  <td class="sample-country"></td>
+                  <td>shop@tide.example</td>
+                  <td id="samplePhone">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section id="clean">
+          <h2>Remove duplicate domains</h2>
+          <p>
+            Paste one URL or hostname per line. Paths and www are removed, other
+            subdomains stay. Processing happens in this tab.
+          </p>
+          <div class="clean-grid">
+            <label
+              >Original list<textarea
+                id="raw"
+                rows="6"
+                placeholder="https://www.example.org/store&#10;example.org&#10;shop.example.org"
+              ></textarea>
+            </label>
+            <label
+              >Unique domains<textarea
+                id="cleaned"
+                rows="6"
+                readonly
+                placeholder="Cleaned domains appear here"
+              ></textarea>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="dedup" class="btn primary">Clean my list</button
+            ><button id="csv" class="btn" disabled>Download CSV ↓</button
+            ><span id="summary" role="status"></span>
+          </div>
+        </section>
+        <section id="connect">
+          <h2>Automate your next list</h2>
+          <p>
+            Choose a starter, connect your accounts and review the settings
+            before running it.
+          </p>
+          <div class="integrations">
+            <a
+              href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/tree/main/cloud"
+              ><b>n8n ↗</b>Choose from 10 workflows for counts, exports and CSV
+              downloads.</a
+            >
+            <a
+              href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/tree/main/make"
+              ><b>Make ↗</b>Import the blueprint and configure a manual
+              export.</a
+            >
+            <a
+              href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/cloud/shopify-us.json"
+              ><b>Google Sheets ↗</b>Use n8n to update rows by domain with
+              Google OAuth.</a
+            >
+          </div>
+          <a
+            class="starter"
+            href="https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/tree/main/cloud#claude-and-chatgpt"
+            >Claude and ChatGPT setup ↗</a
+          >
+        </section>
+      </div>
+    </main>
+    <div class="catalog preview-host">
+      <dialog id="preview" aria-labelledby="previewTitle">
+        <div class="preview-head">
+          <div class="tool-logo" aria-hidden="true"></div>
+          <div>
+            <h3 id="previewTitle"></h3>
+            <span class="actor-id"></span>
+          </div>
+          <button class="dismiss" aria-label="Close preview" autofocus>
+            ×
+          </button>
+        </div>
+        <div class="preview-nav" role="group" aria-label="Actor details">
+          <button data-pane="overview">Overview</button>
+          <button data-pane="examples">Input &amp; output</button>
+          <button data-pane="charges">Pricing</button>
+        </div>
+        <div class="preview-body">
+          <div id="overview">
+            <dl id="previewStats"></dl>
+            <p id="description"></p>
+            <button id="previewPrice"></button>
+          </div>
+          <div id="examples" hidden aria-live="polite"></div>
+          <div id="charges" hidden></div>
+        </div>
+        <div class="preview-actions">
+          <button id="previewSave"></button>
+          <a class="btn primary" target="_blank" rel="noreferrer"
+            >Run on Apify ↗</a
+          >
+        </div>
+      </dialog>
+    </div>
+    <footer class="footer shell">
+      <div class="brand footer-brand">
+        <img src="/apivault.webp" width="44" alt="" />Apivault Labs
+      </div>
+      <p>Reliable data extraction for business and AI.</p>
+      <div>
+        <a
+          href="https://apify.com/apivault_labs"
+          target="_blank"
+          rel="noreferrer"
+          >Apify</a
+        >
+        <a
+          href="https://github.com/apivault-labs"
+          target="_blank"
+          rel="noreferrer"
+          >GitHub</a
+        >
+        <a
+          href="https://www.linkedin.com/in/apivault-labs-a2755742a"
+          target="_blank"
+          rel="noreferrer"
+          >LinkedIn</a
+        >
+      </div>
+    </footer>
+    <script src="/card-copy.js" defer></script>
+    <script src="/app.js?v=11" defer></script>
+    <script src="/header.js?v=2" defer></script>
+    <script src="/lead-tools/app.js?v=2" defer></script>
+  </body>
+</html>
