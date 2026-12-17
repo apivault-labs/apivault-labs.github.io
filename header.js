@@ -194,12 +194,14 @@
         rating.textContent =
           "★ " + Number(a.stats.actorReviewRating).toFixed(1);
       button.append(icon, name, rating);
-      button.onclick = () =>
+      button.onclick = () => {
+        quick.close();
         openPreview(
           a,
           { href: "https://apify.com/" + a.username + "/" + a.name },
           priceSummary(a).caption,
         );
+      };
       results.append(button);
     }
     results.scrollTop = 0;
