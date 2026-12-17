@@ -1,3 +1,80 @@
+// The textures stay on the GPU. Each frame only changes the longitude.
+function gpuRenderer(canvas, lookup, texture, colors) {
+  const gl = canvas.getContext("webgl2", {
+    antialias: false,
+    depth: false,
+    failIfMajorPerformanceCaveat: true,
+  });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  function attach(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  attach(
+    gl.VERTEX_SHADER,
+    `#version 300 es
+    void main(){
+      vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+      gl_Position = vec4(p, 0.0, 1.0);
+    }`,
+  );
+  attach(
+    gl.FRAGMENT_SHADER,
+    `#version 300 es
+    precision highp float;
+    precision highp int;
+    uniform highp usampler2D projection, world, palette;
+    uniform ivec2 rotation;
+    out vec4 pixel;
+    void main(){
+      ivec2 pos = ivec2(gl_FragCoord.xy);
+      pos.y = textureSize(projection, 0).y - 1 - pos.y;
+      uint key = texelFetch(projection, pos, 0).r;
+      if(key == 0xffffffffu){pixel=vec4(0.0);return;}
+      int x = (int(key) + rotation.x) & 2047;
+      int y = int(key >> 11u) & 1023;
+      int a = int(texelFetch(world, ivec2(x,y),0).r);
+      int b = int(texelFetch(world, ivec2((x+1)&2047,y),0).r);
+      int shade = a + (((b-a)*rotation.y + 128) >> 8);
+      pixel = vec4(texelFetch(palette, ivec2(shade,int(key >> 21u)),0)) / 255.0;
+    }`,
+  );
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  gl.disable(gl.DITHER);
+  function upload(unit, name, w, h, format, data) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      format,
+      w,
+      h,
+      0,
+      format === gl.RGBA8UI ? gl.RGBA_INTEGER : gl.RED_INTEGER,
+      data instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_BYTE,
+      data,
+    );
+    gl.uniform1i(gl.getUniformLocation(program, name), unit);
+  }
+  upload(0, "projection", canvas.width, canvas.height, gl.R32UI, lookup);
+  upload(1, "world", 2048, 1024, gl.R8UI, texture);
+  upload(2, "palette", 256, 256, gl.RGBA8UI, new Uint8Array(colors.buffer));
+  if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return null;
+  const rotation = gl.getUniformLocation(program, "rotation");
+  return (offset, fraction) => {
+    gl.uniform2i(rotation, offset, fraction);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
 // Shared by the texture sampler and the geographic marker projection.
 const tilt = (24 * Math.PI) / 180;
 // One revolution per 18 reveals, keeping each landfall in view.
@@ -9,15 +86,15 @@ const spin = (ms) => 12 + (360 * ms) / (18 * interval);
 function rotatingEarth(image) {
   const size = Math.min(
     800,
-    Math.round(image.clientWidth * Math.min(2, Math.max(1.6, devicePixelRatio))),
+    Math.round(
+      image.clientWidth * Math.min(2, Math.max(1.6, devicePixelRatio)),
+    ),
   );
   if (!size) return;
   const canvas = document.createElement("canvas");
   canvas.className = "earth";
   canvas.setAttribute("aria-hidden", "true");
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
   const map = new Image();
   map.src = "dots.png";
   return map.decode().then(() => {
@@ -46,10 +123,8 @@ function rotatingEarth(image) {
       }
     }
 
-    const frame = ctx.createImageData(size, size);
-    const output = new Uint32Array(frame.data.buffer);
-    const uv = new Int32Array(output.length).fill(-1);
-    const light = new Uint16Array(output.length);
+    // Pack the 21-bit texture coordinate and 8-bit lighting index once.
+    const lookup = new Uint32Array(size * size).fill(0xffffffff);
     const colors = new Uint32Array(65536);
     const palette = [
       [40, 116, 229],
@@ -75,38 +150,62 @@ function rotatingEarth(image) {
     }
     const sin = Math.sin(tilt),
       cos = Math.cos(tilt);
-    for (let i = 0; i < uv.length; i++) {
+    for (let i = 0; i < lookup.length; i++) {
       const x = (2 * ((i % size) + 0.5)) / size - 1,
         y = (2 * (Math.floor(i / size) + 0.5)) / size - 1;
       const z = Math.sqrt(1 - x * x - y * y);
       if (!(z > 0)) continue;
       const lon = Math.atan2(x, z * cos + y * sin);
       const lat = Math.asin(z * sin - y * cos);
-      uv[i] =
+      lookup[i] =
         (Math.min(1023, Math.floor(512 - (lat * 1024) / Math.PI)) << 11) |
         (Math.floor(1024 + (lon * 1024) / Math.PI) & 2047);
-      light[i] =
+      lookup[i] |=
         Math.round(
           255 * Math.min(1, Math.max(0, 0.54 * z - 0.39 * x - 0.59 * y + 0.17)),
-        ) << 8;
+        ) << 21;
     }
-    return (elapsed) => {
-      const position = (2048 * spin(elapsed)) / 360;
+    let surface = canvas;
+    let render = gpuRenderer(canvas, lookup, texture, colors);
+    function useCanvas() {
+      surface = canvas.cloneNode(false);
+      const ctx = surface.getContext("2d");
+      const frame = ctx.createImageData(size, size);
+      const output = new Uint32Array(frame.data.buffer);
+      render = (offset, fraction) => {
+        for (let i = 0; i < lookup.length; i++) {
+          const coord = lookup[i];
+          if (coord === 0xffffffff) continue;
+          const row = coord & 0x1ff800;
+          const column = (coord + offset) & 2047;
+          const left = texture[row | column];
+          const right = texture[row | ((column + 1) & 2047)];
+          const shade = left + (((right - left) * fraction + 128) >> 8);
+          output[i] = colors[((coord >>> 21) << 8) + shade];
+        }
+        ctx.putImageData(frame, 0, 0);
+      };
+    }
+    let position = 0;
+    function paint() {
       const offset = Math.floor(position);
-      // Interpolate adjacent texels with 8 fractional bits.
-      const fraction = Math.round((position - offset) * 256);
-      for (let i = 0; i < uv.length; i++) {
-        const coord = uv[i];
-        if (coord < 0) continue;
-        const row = coord & ~2047;
-        const column = (coord + offset) & 2047;
-        const left = texture[row | column];
-        const right = texture[row | ((column + 1) & 2047)];
-        const shade = left + (((right - left) * fraction + 128) >> 8);
-        output[i] = colors[light[i] + shade];
-      }
-      ctx.putImageData(frame, 0, 0);
-      if (image.isConnected) image.replaceWith(canvas);
+      render(offset & 2047, Math.round((position - offset) * 256));
+      if (image.isConnected) image.replaceWith(surface);
+    }
+    if (!render) useCanvas();
+    else
+      canvas.addEventListener(
+        "webglcontextlost",
+        () => {
+          useCanvas();
+          paint();
+          if (canvas.isConnected) canvas.replaceWith(surface);
+        },
+        { once: true },
+      );
+    return (elapsed) => {
+      position = (2048 * spin(elapsed)) / 360;
+      paint();
     };
   });
 }
