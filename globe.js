@@ -91,60 +91,103 @@ function rotatingEarth(image) {
   const control = figure.querySelector(".motion");
   const callout = figure.querySelector(".callout");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Illustrative examples only. Each result gets its own intersection.
   const stories = [
-    ["⌖", "Google Maps Scraper", "12,480 places found", "in London, UK"],
-    ["S", "Shopify Leads", "8,420 stores found", "with contact data"],
-    ["▶", "YouTube Transcripts", "3,680 videos parsed", "ready for research"],
-    ["★", "Review Monitor", "28,940 reviews found", "with ratings and text"],
-    ["$", "Price Tracker", "6,240 products checked", "in 30 seconds"],
-    ["</>", "Tech Stack Lookup", "15,870 websites scanned", "with CMS details"],
+    ["⌖", "Google Maps Scraper", 12480, "places", "#1856ee", 364, 281],
+    ["S", "Shopify Leads", 8420, "stores", "#438419", 194, 297],
+    ["▶", "YouTube Transcripts", 3680, "transcripts", "#e51838", 333, 190],
+    ["★", "Trustpilot Reviews", 28940, "reviews", "#007961", 216, 211],
+    ["$", "Shopify Products", 6240, "products", "#438419", 355, 311],
+    ["</>", "Tech Stack Lookup", 15870, "websites", "#6342d4", 201, 259],
   ];
+  const back = figure.querySelectorAll("g[mask] path");
+  const front = figure.querySelectorAll(".front path");
+  const dots = figure.querySelectorAll(".signals circle");
+  const wave = figure.querySelector(".wave");
+  const metric = callout.querySelector(".callout-metric");
+  const format = new Intl.NumberFormat("en-US");
   let paused = reduced.matches,
     visible = false,
     raf = 0,
     last = 0,
-    elapsed = 0,
+    elapsed = paused ? 3000 : 0,
     storyIndex = -1,
     draw,
     loading = false;
-  function setStory(index) {
-    const [icon, service, metric, detail] = stories[index];
-    callout.querySelector(".callout-icon").textContent = icon;
-    callout.querySelector(".callout-service").textContent = service;
-    callout.querySelector(".callout-metric").textContent = metric;
-    callout.querySelector(".callout-detail").textContent = detail;
-    callout.classList.remove("is-visible");
-    void callout.offsetWidth;
-    callout.classList.add("is-visible");
+  function ease(t) {
+    t = Math.min(1, Math.max(0, t));
+    return t * t * (3 - 2 * t);
   }
   function paintScene() {
-    const cycle = 7200;
-    const phase = (elapsed % cycle) / cycle;
-    const nextStory = Math.floor(elapsed / cycle) % stories.length;
-    if (nextStory !== storyIndex) {
-      storyIndex = nextStory;
-      setStory(storyIndex);
+    const t = elapsed % 6000;
+    const index = Math.floor(elapsed / 6000) % stories.length;
+    const [icon, service, total, unit, tint, x, y] = stories[index];
+    if (index !== storyIndex) {
+      storyIndex = index;
+      callout.querySelector(".callout-icon").textContent = icon;
+      callout.querySelector(".callout-service").textContent = service;
+      callout.style.setProperty("--tint", tint);
+      callout.style.setProperty("--callout-x", (100 * x) / 560 + "%");
+      callout.style.setProperty("--callout-y", (100 * y) / 480 + "%");
     }
-    const convergence =
-      phase < 0.22
-        ? phase / 0.22
-        : phase < 0.42
-          ? 1 - (phase - 0.22) / 0.2
-          : phase > 0.78
-            ? (phase - 0.78) / 0.22
-            : 0;
-    figure.style.setProperty("--convergence", convergence.toFixed(3));
-    figure.classList.toggle("converging", convergence > 0.02);
-    figure.classList.toggle("is-paused", paused || !visible || document.hidden);
-    const angle = phase * Math.PI * 2 - Math.PI / 2;
-    const x = 50 + Math.cos(angle) * (8 + convergence * 10);
-    const y = 44 + Math.sin(angle) * (7 + convergence * 9);
-    figure.style.setProperty("--callout-x", x + "%");
-    figure.style.setProperty("--callout-y", y + "%");
-    callout.classList.toggle(
-      "is-visible",
-      phase > 0.16 && phase < 0.76 && !paused && visible,
+    const lock = ease(t / 1550) * (1 - ease((t - 4900) / 1100));
+    const reveal = ease((t - 1550) / 410) * (1 - ease((t - 4500) / 400));
+    callout.style.opacity = reveal;
+    callout.style.setProperty(
+      "--zoom",
+      0.18 + 0.82 * reveal + 0.04 * Math.sin(Math.PI * ease((t - 1820) / 400)),
     );
+    const text =
+      format.format(Math.round(total * ease((t - 1600) / 850))) + " " + unit;
+    if (metric.textContent !== text) metric.textContent = text;
+    const pulse = ease((t - 1490) / 950);
+    wave.setAttribute("cx", x);
+    wave.setAttribute("cy", y);
+    wave.setAttribute("r", 8 + 42 * pulse);
+    wave.setAttribute("opacity", lock * (1 - pulse));
+
+    // Solve the projected minor radius so every front arc passes through (x,y).
+    // The rear half disappears behind the globe.
+    dots.forEach((dot, i) => {
+      const angle =
+        [-0.55, 0.46, 1.35][i] + 0.26 * Math.sin(elapsed / 3600 + i);
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      const radius = 248 - i * 7;
+      const along = (x - 280) * c + (y - 240) * s;
+      const across = (y - 240) * c - (x - 280) * s;
+      const target = Math.acos(along / radius);
+      const minor =
+        (1 - lock) * [96, 85, 110][i] + (lock * across) / Math.sin(target);
+      const point = (a) => [
+        280 + radius * Math.cos(a) * c - minor * Math.sin(a) * s,
+        240 + radius * Math.cos(a) * s + minor * Math.sin(a) * c,
+      ];
+      const start = point(0),
+        end = point(Math.PI);
+      const arc =
+        "M" +
+        start +
+        " A" +
+        radius +
+        " " +
+        Math.max(0.01, Math.abs(minor)) +
+        " " +
+        (angle * 180) / Math.PI +
+        " 0 ";
+      front[i].setAttribute("d", arc + (minor >= 0 ? 1 : 0) + " " + end);
+      back[i].setAttribute("d", arc + (minor >= 0 ? 0 : 1) + " " + end);
+      const from = i === 1 ? 2.95 : 0.18;
+      const a =
+        from +
+        (target - from) * ease(t / 1550) +
+        (Math.PI - from - target) * ease((t - 4900) / 1100);
+      const [px, py] = point(a);
+      dot.setAttribute("cx", px);
+      dot.setAttribute("cy", py);
+      dot.setAttribute("opacity", ease(t / 320) * (1 - ease((t - 5640) / 360)));
+    });
   }
   function tick(now) {
     raf = requestAnimationFrame(tick);
@@ -181,6 +224,7 @@ function rotatingEarth(image) {
   };
   reduced.onchange = () => {
     paused = reduced.matches;
+    if (paused) elapsed = 3000;
     sync();
   };
   document.addEventListener("visibilitychange", sync);
