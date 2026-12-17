@@ -147,19 +147,17 @@ function rotatingEarth(image) {
     const img = new Image();
     img.src = "brands/" + logo + ".svg";
   }
-  const trails = [...figure.querySelectorAll(".front path")].map((path) => {
-    const tail = path.cloneNode();
-    tail.setAttribute("pathLength", 1);
-    tail.setAttribute("stroke", "white");
-    tail.setAttribute("stroke-width", 3);
-    tail.setAttribute("stroke-linecap", "round");
-    tail.setAttribute("stroke-dasharray", "0.06 1");
-    path.parentNode.append(tail);
-    return tail;
+  const rear = figure.querySelectorAll("g[mask] path");
+  const orbits = [...figure.querySelectorAll(".front path")].map((left, i) => {
+    const right = left.cloneNode();
+    left.after(right);
+    for (const path of [left, right, rear[i]]) {
+      path.setAttribute("pathLength", "1");
+      path.setAttribute("stroke-linecap", "round");
+    }
+    return { left, right, back: rear[i] };
   });
-  const back = figure.querySelectorAll("g[mask] path");
-  const front = figure.querySelectorAll(".front path");
-
+  let orbitKey = "";
   const flash = figure.querySelector(".pin-flash");
   const halo = flash.querySelector(".halo");
   const core = flash.querySelector(".core");
@@ -210,11 +208,11 @@ function rotatingEarth(image) {
     [34, -1],
     [-20, 19],
   ];
-  function project(event, count) {
+  function project(event, count, time = elapsed) {
     const sites = count === 2 ? mobileLand : desktopLand;
     const [latitude, longitude] = sites[event % sites.length];
     const lat = latitude * radians;
-    const delta = (longitude - spin(elapsed)) * radians;
+    const delta = (longitude - spin(time)) * radians;
     const along = Math.cos(lat) * Math.cos(delta);
     const depth = along * Math.cos(tilt) + Math.sin(lat) * Math.sin(tilt);
     return {
@@ -248,9 +246,7 @@ function rotatingEarth(image) {
     const active = step % count;
     const { x, y } = project(step, count);
     anchors[2].style.display = count === 2 ? "none" : "";
-    const approach = ease(t / meeting);
-    const release = ease((t - departure) / (interval - departure));
-    const lock = approach * (1 - release);
+    paintOrbits(step, count, t);
 
     cards.slice(0, count).forEach((card, i) => {
       // Only the card at the intersection changes. Keep the others readable.
@@ -335,30 +331,23 @@ function rotatingEarth(image) {
       wave.setAttribute("r", 9 + 38 * spread);
       wave.setAttribute("opacity", 1 - spread * 0.8);
     }
+  }
 
-    // Solve the projected minor radius so every front arc passes through (x,y).
-    // The rear half disappears behind the globe.
-    const signalOpacity = ease(t / 480) * ease((interval - t) / 480);
-    trails.forEach((trail, i) => {
-      const angle =
-        [-0.55, 0.46, 1.35][i] + 0.26 * Math.sin(elapsed / 3600 + i);
+  // Aim once at the future position of the pin. The visible arcs stay fixed.
+  function setOrbits(step, count) {
+    const when = step * interval + meeting;
+    const { x, y } = project(step, count, when);
+    orbits.forEach(({ left, right, back }, i) => {
+      const angle = [-0.55, 0.46, 1.35][i] + 0.26 * Math.sin(when / 3600 + i);
       const c = Math.cos(angle),
-        s = Math.sin(angle);
-      const radius = 248 - i * 7;
+        s = Math.sin(angle),
+        radius = 248 - i * 7;
       const along = (x - 280) * c + (y - 240) * s;
       const across = (y - 240) * c - (x - 280) * s;
-      const target = Math.acos(along / radius);
-      const minor =
-        (1 - lock) * [96, 85, 110][i] + (lock * across) / Math.sin(target);
-      const point = (a) => [
-        280 + radius * Math.cos(a) * c - minor * Math.sin(a) * s,
-        240 + radius * Math.cos(a) * s + minor * Math.sin(a) * c,
-      ];
-      const start = point(0),
-        end = point(Math.PI);
+      const minor = across / Math.sqrt(1 - (along / radius) ** 2);
+      const start = [280 + radius * c, 240 + radius * s];
+      const end = [280 - radius * c, 240 - radius * s];
       const arc =
-        "M" +
-        start +
         " A" +
         radius +
         " " +
@@ -366,16 +355,33 @@ function rotatingEarth(image) {
         " " +
         (angle * 180) / Math.PI +
         " 0 ";
-      front[i].setAttribute("d", arc + (minor >= 0 ? 1 : 0) + " " + end);
-      back[i].setAttribute("d", arc + (minor >= 0 ? 0 : 1) + " " + end);
-      const from = i === 1 ? 2.95 : 0.18;
-      const a =
-        from + (target - from) * approach + (Math.PI - from - target) * release;
+      const forward = minor >= 0 ? "1 " : "0 ";
+      const reverse = minor >= 0 ? "0 " : "1 ";
+      const pin = [x, y];
+      left.setAttribute("d", "M" + start + arc + forward + pin);
+      right.setAttribute("d", "M" + end + arc + reverse + pin);
+      back.setAttribute("d", "M" + start + arc + reverse + end);
+    });
+  }
 
-      const fraction = a / Math.PI;
-      trail.setAttribute("d", front[i].getAttribute("d"));
-      trail.setAttribute("stroke-dashoffset", 0.03 - fraction);
-      trail.setAttribute("opacity", signalOpacity * (1 - lock));
+  function paintOrbits(step, count, t) {
+    const key = step + ":" + count;
+    if (orbitKey !== key) {
+      setOrbits(step, count);
+      orbitKey = key;
+    }
+    orbits.forEach(({ left, right, back }, i) => {
+      const delay = i * 135;
+      const fade = 1 - ease((t - 2200 - delay) / 1350);
+      const rearProgress = ease((t - delay) / 560);
+      back.setAttribute("stroke-dasharray", rearProgress + " 2");
+      back.setAttribute("opacity", rearProgress * fade);
+      for (const path of [left, right]) {
+        const start = delay + 120 + (path === right ? 120 : 0);
+        const progress = ease((t - start) / (meeting - start));
+        path.setAttribute("stroke-dasharray", progress + " 2");
+        path.setAttribute("opacity", fade * Math.min(1, progress * 8));
+      }
     });
   }
   function tick(now) {
