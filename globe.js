@@ -52,19 +52,21 @@ function rotatingEarth(image) {
     const light = new Uint16Array(output.length);
     const colors = new Uint32Array(65536);
     const palette = [
-      [10, 45, 184],
-      [25, 86, 242],
-      [63, 141, 255],
+      [40, 116, 229],
+      [60, 148, 251],
+      [89, 173, 255],
       [149, 208, 255],
       [219, 245, 255],
     ];
     for (let h = 0; h < 256; h++) {
       const level = h / 64,
         k = Math.floor(level);
+      // Keep land darker than the water even at the shadow terminator.
+      const land = [5, 28 + h * 0.14, 111 + h * 0.49];
       for (let d = 0; d < 256; d++) {
         const rgb = palette[k].map((v, c) => {
           const ocean = v + (palette[k + 1][c] - v) * (level - k);
-          const ink = d < 128 ? [9, 64, 237][c] : [162, 213, 255][c];
+          const ink = d < 128 ? land[c] : [151, 209, 255][c];
           return Math.round(ocean + ((ink - ocean) * Math.abs(d - 128)) / 128);
         });
         colors[h * 256 + d] =
@@ -262,10 +264,16 @@ function rotatingEarth(image) {
         0,
         Math.floor(lastStep / count) - (i === active && age < 0 ? 1 : 0),
       );
-      const pin = project(cycle * count + i, count);
+      const event = cycle * count + i;
+      const pin = project(event, count);
+      // Move the label aside for the Australian landfalls, keeping the pin fixed.
+      const sites = count === 2 ? mobileLand : desktopLand;
+      const [, longitude] = sites[event % sites.length];
+      const australia = i === count - 1 && longitude >= 115 && longitude <= 153;
+      const offset = australia ? -39 : i === 1 ? 10 : -10;
       const left = Math.max(
-        26,
-        Math.min(74, pin.x / 5.6 + (i === 1 ? 10 : -10)),
+        australia && count === 3 ? 22 : 26,
+        Math.min(74, pin.x / 5.6 + offset),
       );
       const top = pin.y / 4.8;
       card.style.setProperty("--x", left + "%");
@@ -273,7 +281,7 @@ function rotatingEarth(image) {
       const anchor = anchors[i];
       const line = anchor.firstElementChild,
         marker = anchor.lastElementChild;
-      line.setAttribute("x1", left * 5.6);
+      line.setAttribute("x1", left * 5.6 + (australia ? 75 : 0));
       line.setAttribute("y1", top * 4.8 - 21);
       line.setAttribute("x2", pin.x);
       line.setAttribute("y2", pin.y);
