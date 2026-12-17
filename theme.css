@@ -1,0 +1,306 @@
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101113;
+  --panel: #18191b;
+  --panel2: #222427;
+  --line: #34363b;
+  --text: #f4f5f7;
+  --ink: var(--text);
+  --muted: #b9c0cc;
+  --blue: #8eb8ff;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header .theme-toggle {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: none;
+  cursor: pointer;
+  color: #253c60;
+  background: transparent;
+  border: 1px solid #d5deeb;
+  border-radius: 10px;
+}
+header .theme-toggle:hover {
+  background: #eaf1ff;
+  color: #1655ed;
+}
+.theme-toggle:focus-visible {
+  outline: 3px solid #538dff;
+  outline-offset: 3px;
+}
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+[data-theme="light"] .sun,
+[data-theme="dark"] .moon {
+  display: none;
+}
+[data-theme="dark"] .theme-toggle {
+  color: #f3f5fa;
+  border-color: #40434b;
+  background: #202226;
+}
+[data-theme="dark"] .theme-toggle:hover {
+  background: #30353d;
+  color: #ffdd85;
+}
+@media (max-width: 940px) {
+  .header-actions {
+    margin-left: auto;
+    gap: 8px;
+  }
+}
+@media (max-width: 420px) {
+  header .theme-toggle {
+    width: 36px;
+    height: 36px;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  header .btn.dark {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 365px) {
+  header.shell {
+    width: 96%;
+  }
+  header .brand {
+    font-size: 15px;
+  }
+  header .brand img {
+    width: 26px;
+  }
+  header .btn.dark {
+    font-size: 11px;
+  }
+  header #menu {
+    margin-left: 2px;
+  }
+}
+[data-theme="dark"] body {
+  background: var(--bg);
+  color: var(--text);
+}
+[data-theme="dark"][data-page="home"] {
+  .sky {
+    background:
+      radial-gradient(
+        ellipse 42% 100% at var(--glow-x, 76%) 55%,
+        #143869,
+        transparent 90%
+      ),
+      linear-gradient(115deg, #16191f, #111925);
+    border-color: #292f39;
+  }
+  .callout {
+    background: rgba(25, 31, 42, 0.95);
+    border-color: #404f66;
+    box-shadow: 0 10px 24px #02070f52;
+  }
+  .callout:hover,
+  .callout:focus-visible {
+    background: #243148;
+  }
+  .callout-metric {
+    color: #fff;
+  }
+  .callout-detail,
+  .actor-id {
+    color: var(--muted);
+  }
+  .callout-icon {
+    padding: 4px;
+    background: white;
+    border-radius: 9px;
+  }
+  .btn,
+  .motion,
+  .filter,
+  .search,
+  select {
+    background: var(--panel2);
+    border-color: #414751;
+    color: var(--text);
+  }
+  input,
+  #menu {
+    background: transparent;
+    color: var(--text);
+  }
+  input::placeholder {
+    color: #a7afbd;
+  }
+  .btn:hover,
+  .motion:hover,
+  .filter:hover,
+  .filter.active {
+    background: #223754;
+    border-color: #5586ca;
+    color: #c1daff;
+  }
+  .btn.primary,
+  .btn.dark,
+  .load-more {
+    background: #265ff0;
+    color: white;
+    border-color: transparent;
+  }
+  .btn.primary:hover,
+  .btn.dark:hover,
+  .load-more:hover {
+    background: #194ed7;
+  }
+  .picks > a,
+  .actor-card {
+    background: var(--panel);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  .actor-card p,
+  .picks p {
+    color: #d3d6dc;
+  }
+  .card-foot {
+    background: var(--panel2);
+    border-color: #2e3034;
+    color: #e3e6ee;
+  }
+  .actor-card:hover,
+  .picks > a:hover {
+    border-color: #6797df;
+  }
+  .tool-logo[data-icon="brand"] {
+    border-color: #fff;
+  }
+  @media (max-width: 940px) {
+    nav {
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+  }
+}
+[data-page="leads"] header .theme-toggle {
+  margin-left: 0;
+}
+[data-page="leads"] header a:nth-child(2) {
+  margin-left: auto;
+}
+[data-page="calculator"] .theme-toggle,
+[data-page="workflow"] .theme-toggle {
+  float: right;
+}
+[data-page="workflow"] header {
+  position: relative;
+}
+[data-page="workflow"] .theme-toggle {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+[data-page="workflow"] .eyebrow {
+  padding-right: 48px;
+}
+[data-theme="dark"][data-page="leads"] {
+  .panel,
+  input,
+  textarea,
+  select,
+  button:not(.theme-toggle) {
+    color: var(--text);
+    background: var(--panel);
+    border-color: #44494f;
+  }
+  #cleaned {
+    color: var(--text);
+  }
+  section {
+    border-color: var(--line);
+  }
+  header b:before {
+    color: #71dfbd;
+  }
+  button:not(.theme-toggle):hover {
+    background: #254b40;
+  }
+}
+[data-theme="dark"][data-page="calculator"] {
+  section,
+  input,
+  select {
+    background: var(--panel);
+    color: var(--text);
+    border-color: var(--line);
+  }
+  a:not(article a) {
+    color: var(--blue);
+  }
+}
+[data-theme="light"]:is([data-page="custom"], [data-page="workflow"]) {
+  --bg: #f6f9fd;
+  --panel: white;
+  --line: #d6e0ea;
+  --text: #10233b;
+  --muted: #425974;
+  --green: #1159cd;
+  .ambient {
+    display: none;
+  }
+  .nav nav,
+  .step span,
+  .field span,
+  .form-note {
+    color: var(--muted);
+  }
+  .nav nav a:hover {
+    color: var(--green);
+  }
+  .nav-cta,
+  .field input,
+  .field textarea,
+  .field select,
+  pre,
+  code {
+    background: white;
+    color: var(--text);
+    border-color: var(--line);
+  }
+  .button {
+    color: white;
+    background: var(--green);
+  }
+  .button:hover {
+    background: #103db3;
+  }
+}
+@media (max-width: 540px) {
+  [data-page="custom"] .nav {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 12px;
+  }
+  [data-page="custom"] nav {
+    order: 3;
+  }
+  [data-page="leads"] header {
+    gap: 8px;
+  }
+  [data-page="leads"] header a:nth-child(2) {
+    order: 3;
+    width: 100%;
+  }
+}
