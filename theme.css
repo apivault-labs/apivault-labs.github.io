@@ -107,7 +107,7 @@ header .theme-toggle:hover {
     border-color: #292f39;
   }
   .callout {
-    background: rgba(25, 31, 42, 0.95);
+    background: #1b2332;
     border-color: #404f66;
     box-shadow: 0 10px 24px #02070f52;
   }
