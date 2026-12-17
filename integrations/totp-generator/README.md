@@ -131,4 +131,4 @@ This is an importable example, not an n8n-verified community node or a promise
 of compatibility with every older n8n release. No workflow was installed into
 your own n8n account by importing the example in the isolated test runtime.
 
-Public download and short guide: https://apivault-labs.github.io/integrations/totp-generator/
+Public download and short guide: https://apivault-labs.com/integrations/totp-generator/
