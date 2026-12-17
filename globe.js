@@ -1,6 +1,8 @@
 // Shared by the texture sampler and the geographic marker projection.
 const tilt = (24 * Math.PI) / 180;
-const spin = (ms) => 12 + (360 * ms) / 52000;
+// One revolution per 18 reveals, keeping each landfall in view.
+const interval = 4200;
+const spin = (ms) => 12 + (360 * ms) / (18 * interval);
 
 // Dotted equirectangular texture derived from Natural Earth land (world-atlas 110m).
 // Cache the sphere projection and lighting. Only longitude changes per frame.
@@ -27,6 +29,22 @@ function rotatingEarth(image) {
     const pixels = reader.getImageData(0, 0, 2048, 1024).data;
     const texture = new Uint8Array(2048 * 1024);
     for (let i = 0; i < texture.length; i++) texture[i] = pixels[i * 4];
+
+    // The dot grid skips these small islands. Mark them in map space so
+    // they rotate with the texture even when no card is visible.
+    for (const [lat, lon] of [
+      [19.65, -155.5],
+      [-18, 178],
+      [-20.9, 164.68],
+    ]) {
+      const col = Math.round(((180 + lon) * 2048) / 360);
+      const row = Math.round(((90 - lat) * 1024) / 180);
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          if (dx * dx + dy * dy <= 8) texture[(row + dy) * 2048 + col + dx] = 0;
+        }
+      }
+    }
 
     const frame = ctx.createImageData(size, size);
     const output = new Uint32Array(frame.data.buffer);
@@ -139,7 +157,7 @@ function rotatingEarth(image) {
   });
   const back = figure.querySelectorAll("g[mask] path");
   const front = figure.querySelectorAll(".front path");
-  const dots = figure.querySelectorAll(".signals circle");
+
   const flash = figure.querySelector(".pin-flash");
   const halo = flash.querySelector(".halo");
   const core = flash.querySelector(".core");
@@ -148,13 +166,52 @@ function rotatingEarth(image) {
   const format = new Intl.NumberFormat("en-US");
   const anchors = [...figure.querySelectorAll(".anchors g")];
   const radians = Math.PI / 180;
-  // Each sample gets a fixed geographic location for its entire lifetime.
-  // Choose the visible meridian at the middle of the sample's display.
-  function project(slot, event, count) {
-    const mobile = count === 2;
-    const lat = (mobile ? [34, -20] : [52, 12, -30])[slot] * radians;
-    const middle = event * interval + meeting + (count * interval) / 2;
-    const longitude = Math.round(spin(middle) / 8) * 8;
+  // Latitude and longitude verified against Natural Earth land (110m).
+  // These are illustrative locations, not the origin of the sample data.
+  const desktopLand = [
+    [52, 49],
+    [18.5, 76],
+    [-25, 116],
+    [52, 109],
+    [12, 108],
+    [-30, 149],
+    [54, 158],
+    [19.65, -155.5],
+    [-18, 178],
+    [52, -126],
+    [15, -91],
+    [-28, -69],
+    [52, -71],
+    [9, -63],
+    [-28, -53],
+    [53, -8],
+    [12, 9],
+    [-30, 29],
+  ];
+  const mobileLand = [
+    [34, 39],
+    [-19, 48],
+    [34, 79],
+    [-22, 117],
+    [34, 119],
+    [-20, 139],
+    [36, 139],
+    [-20.9, 164.68],
+    [37, -121],
+    [-18, 178],
+    [34, -117],
+    [-20, -69],
+    [34, -81],
+    [-20, -61],
+    [32, -8],
+    [-19, -41],
+    [34, -1],
+    [-20, 19],
+  ];
+  function project(event, count) {
+    const sites = count === 2 ? mobileLand : desktopLand;
+    const [latitude, longitude] = sites[event % sites.length];
+    const lat = latitude * radians;
     const delta = (longitude - spin(elapsed)) * radians;
     const along = Math.cos(lat) * Math.cos(delta);
     const depth = along * Math.cos(tilt) + Math.sin(lat) * Math.sin(tilt);
@@ -165,7 +222,7 @@ function rotatingEarth(image) {
       depth,
     };
   }
-  const interval = 4200;
+
   const meeting = 1450;
   const departure = 3050;
   const stillFrame = () => (narrow.matches ? 1 : 2) * interval + departure;
@@ -187,7 +244,7 @@ function rotatingEarth(image) {
     const step = Math.floor(elapsed / interval);
     const t = elapsed % interval;
     const active = step % count;
-    const { x, y } = project(active, step, count);
+    const { x, y } = project(step, count);
     anchors[2].style.display = count === 2 ? "none" : "";
     const approach = ease(t / meeting);
     const release = ease((t - departure) / (interval - departure));
@@ -205,7 +262,7 @@ function rotatingEarth(image) {
         0,
         Math.floor(lastStep / count) - (i === active && age < 0 ? 1 : 0),
       );
-      const pin = project(i, cycle * count + i, count);
+      const pin = project(cycle * count + i, count);
       const left = Math.max(
         26,
         Math.min(74, pin.x / 5.6 + (i === 1 ? 10 : -10)),
@@ -274,7 +331,7 @@ function rotatingEarth(image) {
     // Solve the projected minor radius so every front arc passes through (x,y).
     // The rear half disappears behind the globe.
     const signalOpacity = ease(t / 480) * ease((interval - t) / 480);
-    dots.forEach((dot, i) => {
+    trails.forEach((trail, i) => {
       const angle =
         [-0.55, 0.46, 1.35][i] + 0.26 * Math.sin(elapsed / 3600 + i);
       const c = Math.cos(angle),
@@ -306,14 +363,11 @@ function rotatingEarth(image) {
       const from = i === 1 ? 2.95 : 0.18;
       const a =
         from + (target - from) * approach + (Math.PI - from - target) * release;
-      const [px, py] = point(a);
+
       const fraction = a / Math.PI;
-      trails[i].setAttribute("d", front[i].getAttribute("d"));
-      trails[i].setAttribute("stroke-dashoffset", 0.03 - fraction);
-      trails[i].setAttribute("opacity", signalOpacity * (1 - lock));
-      dot.setAttribute("cx", px);
-      dot.setAttribute("cy", py);
-      dot.setAttribute("opacity", signalOpacity);
+      trail.setAttribute("d", front[i].getAttribute("d"));
+      trail.setAttribute("stroke-dashoffset", 0.03 - fraction);
+      trail.setAttribute("opacity", signalOpacity * (1 - lock));
     });
   }
   function tick(now) {
