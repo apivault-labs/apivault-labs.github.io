@@ -1,129 +1,280 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ApiVault Labs — Web Scrapers & Data APIs</title>
-  <meta name="description" content="Explore 50+ production-ready Apify Actors for lead generation, e-commerce, jobs, reviews, social media, real estate, and AI automation.">
-  <meta name="theme-color" content="#07100e">
-  <meta property="og:title" content="ApiVault Labs — Web Scrapers & Data APIs">
-  <meta property="og:description" content="Production-ready Apify Actors, data extraction APIs, and custom automation solutions.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://apivault-labs.github.io/">
-  <link rel="canonical" href="https://apivault-labs.github.io/">
-  <link rel="preconnect" href="https://api.apify.com">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
-
-  <header class="nav shell">
-    <a class="brand" href="#top" aria-label="ApiVault Labs home">
-      <span class="brand-mark">AV</span>
-      <span><strong>ApiVault</strong><small>Labs</small></span>
-    </a>
-    <nav aria-label="Primary navigation">
-      <a href="#catalog">Actors</a>
-      <a href="lead-tools/">Lead tools</a>
-      <a href="skip-trace-calculator/">Skip trace calculator</a>
-      <a href="#services">Services</a>
-      <a href="https://github.com/apivault-labs" target="_blank" rel="noreferrer">GitHub</a>
-      <a class="nav-cta" href="custom/">Build with us</a>
-    </nav>
-  </header>
-
-  <main id="top">
-    <section class="hero shell">
-      <div class="eyebrow"><span></span> Data infrastructure for teams that move fast</div>
-      <h1>Turn the public web into<br><em>usable business data.</em></h1>
-      <p class="hero-copy">Production-ready web scrapers, data extraction APIs, and automation tools for lead generation, market intelligence, e-commerce, and AI workflows.</p>
-      <div class="hero-actions">
-        <a class="button button-primary" href="#catalog">Explore the catalog <span>↘</span></a>
-        <a class="button button-secondary" href="custom/">Commission an Actor</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Apivault Labs — Web Scrapers & Data APIs</title>
+    <meta
+      name="description"
+      content="Explore ready-to-run Apify Actors for lead generation, e-commerce, jobs, reviews, social media, real estate, and AI automation."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      property="og:title"
+      content="Apivault Labs — Web Scrapers & Data APIs"
+    />
+    <meta
+      property="og:description"
+      content="Production-ready Apify Actors, data extraction APIs, and custom automation solutions."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://apivault-labs.github.io/" />
+    <link rel="canonical" href="https://apivault-labs.github.io/" />
+    <link rel="preconnect" href="https://api.apify.com" />
+    <link rel="stylesheet" href="home.css" />
+    <link rel="icon" href="mark.svg" />
+    <meta
+      property="og:image"
+      content="https://apivault-labs.github.io/preview.png"
+    />
+  </head>
+  <body id="top">
+    <header class="shell">
+      <a class="brand" href="#top"
+        ><img src="mark.svg" width="38" alt="" />Apivault Labs</a
+      >
+      <button
+        id="menu"
+        aria-expanded="false"
+        aria-controls="nav"
+        aria-label="Toggle navigation"
+      >
+        ☰
+      </button>
+      <nav id="nav">
+        <a href="#catalog">Tool catalog</a>
+        <a href="lead-tools/">Lead tools</a>
+        <a href="skip-trace-calculator/">Skip trace calculator</a>
+        <a href="#services">Custom work</a>
+      </nav>
+      <a class="btn dark" href="https://apify.com/apivault_labs"
+        >Apify Store ↗</a
+      >
+    </header>
+    <main>
+      <div class="sky">
+        <section class="hero shell">
+          <div class="intro">
+            <h1>Web scraping &amp;<br />automation tools</h1>
+            <p>
+              Find business leads, track product prices and collect social media
+              data with ready-to-run tools on Apify.
+            </p>
+            <div class="actions">
+              <a class="btn primary" href="#catalog"
+                >Explore tools <span>↓</span></a
+              >
+              <a class="btn" href="custom/">Request a custom tool</a>
+            </div>
+          </div>
+          <figure aria-label="Example data from web scraping tools">
+            <img class="earth" src="earth.webp" alt="" fetchpriority="high" />
+            <svg viewBox="0 0 560 480" aria-hidden="true">
+              <g fill="none" stroke="#528aff" stroke-width="1.25">
+                <path d="M100 233C-118 443 345 362 514 174Q581 91 443 110" />
+                <path
+                  d="M84 190Q-6 69 162 106C375 144 690 471 415 386"
+                  stroke-dasharray="4 5"
+                />
+                <path
+                  d="M139 377C49 482 422 262 436 72Q439 15 337 56"
+                  stroke="white"
+                  opacity=".8"
+                />
+              </g>
+              <g fill="#1558fe" stroke="white" stroke-width="3">
+                <circle cx="142" cy="340" r="7" />
+                <circle cx="415" cy="145" r="7" />
+                <circle cx="493" cy="195" r="6" />
+              </g>
+            </svg>
+            <div class="tag place">
+              <i>⌖</i>
+              <div>Business location<b>London, UK</b></div>
+            </div>
+            <div class="tag price">
+              <i>$</i>
+              <div>Product price<b>$49.00</b></div>
+            </div>
+            <div class="tag tech">
+              <i>&lt;/&gt;</i>
+              <div>Store platform<b>Shopify</b></div>
+            </div>
+          </figure>
+        </section>
       </div>
-      <div class="metrics" aria-label="ApiVault Labs statistics">
-        <div><strong id="actorCount">56</strong><span>public Actors</span></div>
-        <div><strong id="userCount">2.8K+</strong><span>total users</span></div>
-        <div><strong id="successRate">98%+</strong><span>run success</span></div>
-        <div><strong>~7h</strong><span>support response</span></div>
-      </div>
-    </section>
-
-    <section class="featured shell" id="featured">
-      <div class="section-heading">
-        <div><span class="kicker">Featured solutions</span><h2>Proven in production.</h2></div>
-        <p>Our most-used data products, ranked from live Apify Store statistics.</p>
-      </div>
-      <div class="featured-grid" id="featuredGrid"><div class="featured-loading">Loading top Actors…</div></div>
-    </section>
-
-    <section class="catalog shell" id="catalog">
-      <div class="section-heading">
-        <div>
-          <span class="kicker">The catalog</span>
-          <h2>Find your data source.</h2>
+      <section class="shell featured" id="featured">
+        <div class="heading">
+          <h2>Featured tools</h2>
+          <a href="#catalog">View all tools →</a>
         </div>
-        <p>Search production-ready Actors by platform, use case, or category. Every tool opens directly in Apify Store.</p>
+        <div class="grid picks">
+          <a
+            href="https://apify.com/apivault_labs/google-maps-scraper-emails-contact-details-leads"
+          >
+            <svg viewBox="0 0 40 40">
+              <path
+                fill="#16a765"
+                d="M20 39C18 30 6 24 6 15a14 14 0 1 1 28 0c0 9-12 15-14 24"
+              />
+              <path fill="#4285f4" d="M6 15A14 14 0 0 1 12 3.5L22 14 10 25Z" />
+              <path fill="#ea4335" d="M12 3.5Q21 -2 29 4L19 15Z" />
+              <path fill="#fbbc04" d="m10 25 19-21 4 6-20 19Z" />
+              <circle fill="white" cx="20" cy="15" r="5" />
+            </svg>
+            <h3>Google Maps Scraper</h3>
+            <p>
+              Find local businesses and collect addresses, phone numbers and
+              websites.
+            </p>
+          </a>
+          <a href="https://apify.com/apivault_labs/shopify-leads-database">
+            <svg viewBox="0 0 40 40">
+              <path
+                stroke="#74a729"
+                stroke-width="2"
+                fill="none"
+                d="M12 14Q16 -7 23 9M16 12Q20 -5 26 9"
+              />
+              <path fill="#88b934" d="M6 12 26 6l6 4 4 27-32-3Z" />
+              <path fill="#60912c" d="m26 6 6 4 4 27-10-2Z" />
+              <text
+                x="10"
+                y="30"
+                fill="white"
+                font-size="21"
+                font-weight="900"
+                font-style="italic"
+              >
+                S
+              </text>
+            </svg>
+            <h3>Shopify Leads Database</h3>
+            <p>
+              Build a list of Shopify stores by country and keyword, with
+              available contact details.
+            </p>
+          </a>
+          <a href="https://apify.com/apivault_labs/youtube-transcripts-scraper">
+            <svg viewBox="0 0 40 40">
+              <rect y="6" width="40" height="28" rx="8" fill="#ff0033" />
+              <path fill="white" d="M16 14v12l11-6Z" />
+            </svg>
+            <h3>YouTube Transcripts</h3>
+            <p>
+              Turn video captions into searchable text for research and
+              analysis.
+            </p>
+          </a>
+        </div>
+      </section>
+      <section class="catalog shell" id="catalog">
+        <div class="section-heading">
+          <div>
+            <h2>Tool catalog</h2>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="search">
+            <input
+              aria-label="Search tools"
+              id="searchInput"
+              type="search"
+              placeholder="Search Actors, platforms, or use cases…"
+              autocomplete="off"
+            />
+            <kbd>/</kbd>
+          </label>
+          <label class="sort-wrap">
+            <span class="sr-only">Sort Actors</span>
+            <select id="sortSelect">
+              <option value="popular">Most popular</option>
+              <option value="trending">Trending now</option>
+              <option value="rating">Highest rated</option>
+              <option value="name">A–Z</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="filters" id="filters" aria-label="Filter by category"></div>
+        <div class="catalog-status">
+          <span id="resultCount">Loading catalog…</span
+          ><span class="live-dot"></span>
+        </div>
+        <div class="grid" id="actorGrid" aria-live="polite"></div>
+        <button class="load-more" id="loadMore" hidden>Show more Actors</button>
+      </section>
+
+      <section class="services shell" id="services">
+        <div class="service-intro">
+          <span class="kicker">Custom development</span>
+          <h2>Need data that<br />isn’t in the catalog?</h2>
+        </div>
+        <div class="service-copy">
+          <p>
+            Tell us the source, fields, volume, and frequency. We build custom
+            Apify Actors, extraction APIs, monitoring pipelines, and
+            integrations for real production workflows.
+          </p>
+          <a href="custom/">Start a custom project <span>↗</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <div class="brand footer-brand">
+        <img src="mark.svg" width="38" alt="" />Apivault Labs
       </div>
-
-      <div class="toolbar">
-        <label class="search">
-          <span>⌕</span>
-          <input id="searchInput" type="search" placeholder="Search Actors, platforms, or use cases…" autocomplete="off">
-          <kbd>/</kbd>
-        </label>
-        <label class="sort-wrap">
-          <span class="sr-only">Sort Actors</span>
-          <select id="sortSelect">
-            <option value="popular">Most popular</option>
-            <option value="trending">Trending now</option>
-            <option value="rating">Highest rated</option>
-            <option value="name">A–Z</option>
-          </select>
-        </label>
+      <p>Reliable data extraction for business and AI.</p>
+      <div>
+        <a
+          href="https://apify.com/apivault_labs"
+          target="_blank"
+          rel="noreferrer"
+          >Apify</a
+        >
+        <a
+          href="https://github.com/apivault-labs"
+          target="_blank"
+          rel="noreferrer"
+          >GitHub</a
+        >
+        <a
+          href="https://www.linkedin.com/in/apivault-labs-a2755742a"
+          target="_blank"
+          rel="noreferrer"
+          >LinkedIn</a
+        >
       </div>
+    </footer>
 
-      <div class="filters" id="filters" aria-label="Filter by category"></div>
-      <div class="catalog-status"><span id="resultCount">Loading catalog…</span><span class="live-dot">Live from Apify</span></div>
-      <div class="grid" id="actorGrid" aria-live="polite"></div>
-      <button class="load-more" id="loadMore" hidden>Show more Actors</button>
-    </section>
+    <template id="cardTemplate">
+      <article class="actor-card">
+        <div class="card-category"></div>
+        <h3></h3>
+        <p></p>
+        <div class="card-stats"></div>
+        <a class="card-link" target="_blank" rel="noreferrer"
+          >Open on Apify <span>↗</span></a
+        >
+      </article>
+    </template>
 
-    <section class="services shell" id="services">
-      <div class="service-intro">
-        <span class="kicker">Custom development</span>
-        <h2>Need data that<br>isn’t in the catalog?</h2>
-      </div>
-      <div class="service-copy">
-        <p>Tell us the source, fields, volume, and frequency. We build custom Apify Actors, extraction APIs, monitoring pipelines, and integrations for real production workflows.</p>
-        <a href="custom/">Start a custom project <span>↗</span></a>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer shell">
-    <div class="brand footer-brand"><span class="brand-mark">AV</span><span><strong>ApiVault</strong><small>Labs</small></span></div>
-    <p>Reliable data extraction for business and AI.</p>
-    <div>
-      <a href="https://apify.com/apivault_labs" target="_blank" rel="noreferrer">Apify</a>
-      <a href="https://github.com/apivault-labs" target="_blank" rel="noreferrer">GitHub</a>
-      <a href="https://www.linkedin.com/in/apivault-labs-a2755742a" target="_blank" rel="noreferrer">LinkedIn</a>
-    </div>
-  </footer>
-
-  <template id="cardTemplate">
-    <article class="actor-card">
-      <div class="card-top"><span class="card-icon"></span><span class="card-trend"></span></div>
-      <div class="card-category"></div>
-      <h3></h3>
-      <p></p>
-      <div class="card-stats"></div>
-      <a class="card-link" target="_blank" rel="noreferrer">Open in Apify <span>↗</span></a>
-    </article>
-  </template>
-
-  <script src="app.js" defer></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"ApiVault Labs","url":"https://apivault-labs.github.io/","email":"apivault.labs@gmail.com","sameAs":["https://apify.com/apivault_labs","https://github.com/apivault-labs","https://www.linkedin.com/in/apivault-labs-a2755742a"]}</script>
-</body>
+    <script src="app.js?v=3" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Apivault Labs",
+        "url": "https://apivault-labs.github.io/",
+        "email": "apivault.labs@gmail.com",
+        "sameAs": [
+          "https://apify.com/apivault_labs",
+          "https://github.com/apivault-labs",
+          "https://www.linkedin.com/in/apivault-labs-a2755742a"
+        ]
+      }
+    </script>
+  </body>
 </html>
