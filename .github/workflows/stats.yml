@@ -1,5 +1,7 @@
 name: Refresh Apify statistics
 on:
+  schedule:
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 
