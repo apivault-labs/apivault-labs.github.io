@@ -205,7 +205,9 @@ function rotatingEarth(image) {
   ];
   function project(event, count, time = elapsed) {
     const sites = count === 2 ? mobileLand : desktopLand;
-    const [latitude, longitude] = sites[event % sites.length];
+    return projectLocation(sites[event % sites.length], time);
+  }
+  function projectLocation([latitude, longitude], time) {
     const lat = latitude * radians;
     const delta = (longitude - spin(time)) * radians;
     const along = Math.cos(lat) * Math.cos(delta);
@@ -258,15 +260,7 @@ function rotatingEarth(image) {
       );
       const event = cycle * count + i;
       const pin = project(event, count);
-      // Move the label aside for the Australian landfalls, keeping the pin fixed.
-      const sites = count === 2 ? mobileLand : desktopLand;
-      const [, longitude] = sites[event % sites.length];
-      const australia = i === count - 1 && longitude >= 115 && longitude <= 153;
-      const offset = australia ? -39 : i === 1 ? 10 : -10;
-      const left = Math.max(
-        australia && count === 3 ? 22 : 26,
-        Math.min(74, pin.x / 5.6 + offset),
-      );
+      const { left, australia } = labelPosition(event, count, pin);
       const top = pin.y / 4.8;
       card.style.setProperty("--x", left + "%");
       card.style.setProperty("--y", top + "%");
@@ -329,30 +323,161 @@ function rotatingEarth(image) {
     }
   }
 
-  // Keep the entry and bend fixed. Only the tip follows the rotating pin.
-  let curves = [];
+  function labelPosition(event, count, pin) {
+    const i = event % count;
+    // Move the label aside for the Australian landfalls, keeping the pin fixed.
+    const sites = count === 2 ? mobileLand : desktopLand;
+    const [, longitude] = sites[event % sites.length];
+    const australia = i === count - 1 && longitude >= 115 && longitude <= 153;
+    const offset = australia ? -39 : i === 1 ? 10 : -10;
+    const left = Math.max(
+      australia && count === 3 ? 22 : 26,
+      Math.min(74, pin.x / 5.6 + offset),
+    );
+
+    return { left, australia };
+  }
+
+  // Illustrative city coordinates, grouped by region. No visitor data.
+  // prettier-ignore
+  const cities=[
+    [49,-123],[37.77,-122.42],[34,-118],[39.74,-105],[41.88,-87.63],[43.65,-79.38],[40.71,-74],[29.76,-95.37],[19.43,-99.13],[9,-79.5],
+    [4.71,-74.07],[-12.05,-77.04],[-33.45,-70.67],[-34.6,-58.38],[-23.55,-46.63],[-15.79,-47.88],[-3.1,-60.02],
+    [64.15,-21.94],[51.51,-0.13],[40.42,-3.7],[48.86,2.35],[52.52,13.4],[59.33,18.07],[41.9,12.5],[41,29],[55.75,37.62],
+    [33.57,-7.59],[14.72,-17.47],[6.52,3.38],[30.04,31.24],[9.03,38.74],[-1.29,36.82],[-4.32,15.31],[-26.2,28.05],[-33.92,18.42],
+    [25.2,55.27],[41.3,69.24],[55,82.92],[62.03,129.73],[47.92,106.92],[28.61,77.21],[19.08,72.88],[13.76,100.5],[1.35,103.82],[39.9,116.41],[31.23,121.47],[22.32,114.17],[37.57,126.98],[35.68,139.69],[14.6,120.98],[-6.2,106.85],
+    [-31.95,115.86],[-12.46,130.84],[-33.87,151.21],[-37.81,144.96],[-36.85,174.76],[-18.14,178.44],[-17.54,-149.57],[21.31,-157.86],[61.22,-149.9]
+  ];
+  function node(layer, tag) {
+    const parent = figure.querySelector(".network ." + layer);
+    const el = document.createElementNS(parent.namespaceURI, tag);
+    parent.append(el);
+    return el;
+  }
+  const dots = cities.map(() => node("cities", "circle"));
+  const signals = orbits.map(() => node("signals", "circle"));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  // Pick nearby pairs on the sphere, independent of the viewing angle.
+  const sphere = cities.map((city) => projectLocation(city, 0));
+  const links = sphere.flatMap((p, i) => {
+    const j = sphere.findIndex(
+      (q, j) =>
+        j > i && Math.hypot(distance(p, q), 198.8 * (p.depth - q.depth)) < 83,
+    );
+    return j < 0 ? [] : [{ i, j, line: node("links", "line") }];
+  });
+  function chooseSources(step, count) {
+    const time = step * interval + meeting;
+    const pin = project(step, count, time);
+    const labels = [];
+    for (let event = Math.max(0, step - count); event < step; event++) {
+      const p = project(event, count, time - 650);
+      if (p.depth > 0)
+        labels.push({
+          x: labelPosition(event, count, p).left * 5.6,
+          y: p.y - 47,
+        });
+    }
+    const candidates = cities
+      .map((city, i) => {
+        const p = projectLocation(city, time);
+        const covered = labels.some(
+          (box) => Math.abs(p.x - box.x) < 118 && Math.abs(p.y - box.y) < 49,
+        );
+        return {
+          ...p,
+          i,
+          covered,
+          angle: Math.atan2(p.y - pin.y, p.x - pin.x),
+        };
+      })
+      .filter((p) => p.depth > 0.32 && distance(pin, p) > 65);
+    const chosen = [];
+    for (const path of orbits) {
+      function score(p) {
+        const spacing = Math.min(160, ...chosen.map((q) => distance(p, q)));
+        const spread = Math.min(
+          1,
+          ...chosen.map((q) => 1 - Math.cos(p.angle - q.angle)),
+        );
+        return (
+          spacing +
+          spread * 90 +
+          distance(p, pin) * 0.45 -
+          (p.covered ? 320 : 0)
+        );
+      }
+      candidates.sort((a, b) => score(b) - score(a));
+      chosen.push(candidates.shift());
+    }
+    return chosen.map(({ i, x, y }) => ({
+      i,
+      bend:
+        ((pin.x - x) * (y - 240) - (pin.y - y) * (x - 280) > 0 ? 1 : -1) * 0.34,
+    }));
+  }
+  let sources = [];
   function paintOrbits(step, count, t, x, y) {
     const key = step + ":" + count;
     if (orbitKey !== key) {
-      const pin = project(step, count, step * interval + meeting);
-      curves = orbits.map((_, i) => {
-        const angle = step * 0.83 + (i * 2 * Math.PI) / 3;
-        const c = Math.cos(angle),
-          s = Math.sin(angle);
-        const start = [280 + 245 * c, 240 + 222 * s];
-        const bend = [start[0] - 88 * s, start[1] + 88 * c];
-        const approach = [pin.x + 95 * c - 54 * s, pin.y + 95 * s + 54 * c];
-        return "M" + start + " C" + bend + " " + approach + " ";
-      });
+      sources = chooseSources(step, count);
       orbitKey = key;
     }
+    const points = cities.map((city) => projectLocation(city, elapsed));
+    points.forEach(({ x, y, depth }, i) => {
+      const dot = dots[i];
+      dot.setAttribute("opacity", 0.88 * ease(depth / 0.32));
+      if (depth <= 0) return;
+      dot.setAttribute("cx", x);
+      dot.setAttribute("cy", y);
+      dot.setAttribute("r", 1.9 + 0.35 * Math.sin(elapsed * 0.002 + i));
+    });
+    for (const { i, j, line } of links) {
+      const a = points[i],
+        b = points[j];
+      const pulse = ease((Math.sin(elapsed * 0.0016 + i * 2.4) - 0.68) / 0.32);
+      const opacity = 0.46 * pulse * ease(Math.min(a.depth, b.depth) / 0.32);
+      line.setAttribute("opacity", opacity);
+      if (!opacity) continue;
+      line.setAttribute("x1", a.x);
+      line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x);
+      line.setAttribute("y2", b.y);
+    }
     orbits.forEach((path, i) => {
+      const { i: city, bend } = sources[i];
+      const start = points[city];
       const delay = meeting - drawDuration + 80 * i;
       const progress = ease((t - delay) / (meeting - delay));
       const fade = 1 - ease((t - meeting - 230 - 80 * i) / 680);
+      const light =
+        ease((t - delay + 380) / 360) * (1 - ease((t - delay - 280) / 850));
+      const signal = signals[i];
+      signal.setAttribute("cx", start.x);
+      signal.setAttribute("cy", start.y);
+      signal.setAttribute("opacity", light);
+      signal.setAttribute("r", 5 + 11 * light);
       path.setAttribute("opacity", fade * Math.min(1, progress * 8));
-      if (fade === 0) return;
-      path.setAttribute("d", curves[i] + x + "," + y);
+      if (!fade) return;
+      const dx = x - start.x,
+        dy = y - start.y;
+      const cx = start.x + dx * 0.5 - dy * bend,
+        cy = start.y + dy * 0.5 + dx * bend;
+      path.setAttribute(
+        "d",
+        "M" +
+          start.x +
+          "," +
+          start.y +
+          " Q" +
+          cx +
+          "," +
+          cy +
+          " " +
+          x +
+          "," +
+          y,
+      );
       path.setAttribute("stroke-dasharray", progress + " 2");
     });
   }
