@@ -603,3 +603,21 @@ footer > div {
     font-size: 11px;
   }
 }
+.motion {
+  position: absolute;
+  right: 1%;
+  bottom: 3%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #c1d7f9;
+  color: #204e99;
+  background: #ffffffc9;
+  font: bold 15px Arial;
+}
+.motion:hover {
+  background: white;
+}
+.tag i {
+  font-style: normal;
+}
