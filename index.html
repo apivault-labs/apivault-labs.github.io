@@ -28,7 +28,7 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="home.css?v=18" />
+    <link rel="stylesheet" href="home.css?v=19" />
     <link rel="icon" href="apivault.webp" />
     <meta
       property="og:image"
@@ -74,29 +74,6 @@
                 >Explore tools <span>↓</span></a
               >
               <a class="btn" href="custom/">Request a custom tool</a>
-            </div>
-            <div class="profile-stats">
-              <dl>
-                <div>
-                  <dt>Total users</dt>
-                  <dd>9.9K</dd>
-                </div>
-                <div>
-                  <dt>Monthly users</dt>
-                  <dd>1.9K</dd>
-                </div>
-                <div>
-                  <dt>Public Actors</dt>
-                  <dd>127</dd>
-                </div>
-                <div>
-                  <dt>Run success</dt>
-                  <dd>98.6%</dd>
-                </div>
-              </dl>
-              <a href="https://apify.com/apivault_labs"
-                >Apify profile · Dec 17, 2026 ↗</a
-              >
             </div>
           </div>
           <figure aria-label="Example data from web scraping tools">
@@ -214,6 +191,53 @@
           </figure>
         </section>
       </div>
+      <section class="shell profile-stats" aria-label="Apify statistics">
+        <dl>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1 M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4.3a3.5 3.5 0 0 1 0 6.4 M17 14a5 5 0 0 1 5 5v1"
+                /></svg
+              >Total users
+            </dt>
+            <dd data-stat="total">9,920</dd>
+          </div>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2 M7 3v4 M17 3v4 M3 10h18 M8 15l2.5 2.5L16 13"
+                /></svg
+              >Users in 30 days
+            </dt>
+            <dd data-stat="monthly">1,911</dd>
+          </div>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 10L3 7m9 5 9-5m-9 5v10M7.5 4.5l9 5"
+                /></svg
+              >Public Actors
+            </dt>
+            <dd data-stat="actors">127</dd>
+          </div>
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7.5 12l3 3 6-6"
+                /></svg
+              >Successful runs
+            </dt>
+            <dd data-stat="success">98.6%</dd>
+          </div>
+        </dl>
+        <a href="https://apify.com/apivault_labs"
+          >Apify profile · <time datetime="2026-12-17">Dec 17, 2026</time> ↗</a
+        >
+      </section>
       <section class="shell featured" id="featured">
         <div class="heading">
           <h2>Featured tools</h2>
@@ -365,6 +389,7 @@
       </article>
     </template>
 
+    <script src="stats.js" defer></script>
     <script src="globe.js?v=21" defer></script>
     <script src="card-copy.js" defer></script>
     <script src="showcase.js?v=2" defer></script>
