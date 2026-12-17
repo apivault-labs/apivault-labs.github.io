@@ -128,39 +128,6 @@ async function initShowcase(catalog, saved) {
           .filter(Boolean),
     ],
   ];
-  function chart(series) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const values = series.map((p) => p[1]),
-      low = Math.min(...values),
-      range = Math.max(...values) - low;
-    const start = Date.parse(series[0][0]),
-      duration = Date.parse(series.at(-1)[0]) - start;
-    const points = series.map(([d, v]) => [
-      4 + (100 * (Date.parse(d) - start)) / duration,
-      range ? 29 - (24 * (v - low)) / range : 17,
-    ]);
-    svg.setAttribute("viewBox", "0 0 108 34");
-    svg.setAttribute("role", "img");
-    const label =
-      "30-day users — " + series.map(([d, v]) => fmt(d) + ": " + v).join(", ");
-    svg.setAttribute("aria-label", label);
-    svg.innerHTML =
-      '<title></title><polyline fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" points="' +
-      points.map((p) => p.join(",")).join(" ") +
-      '"/>' +
-      points
-        .map(
-          ([x, y]) =>
-            '<circle cx="' +
-            x +
-            '" cy="' +
-            y +
-            '" r="2.8" fill="currentColor"/>',
-        )
-        .join("");
-    svg.firstChild.textContent = label;
-    return svg;
-  }
   function card(a, mode) {
     const [title, copy, logo] = displayCopy(a.actor);
     const link = document.createElement("a");
@@ -191,8 +158,6 @@ async function initShowcase(catalog, saved) {
               (monthly === 1 ? " user" : " users") +
               " in 30 days"
             : "";
-    if (a.series.length > 1 && a.series.at(-1)[0] === today && mode !== 2)
-      metric.append(chart(a.series));
     link.querySelector(".show-bottom span").textContent = Number.isFinite(
       a.totalUsers,
     )

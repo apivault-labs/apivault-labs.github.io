@@ -1001,13 +1001,7 @@ figure svg {
 }
 .show-metrics {
   margin-top: auto;
-  min-height: 36px;
   color: var(--ink);
-}
-.show-metrics svg {
-  width: 34%;
-  max-width: 112px;
-  color: var(--blue);
 }
 .show-bottom {
   border-top: 1px solid var(--line);

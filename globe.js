@@ -574,9 +574,6 @@ function rotatingEarth(image) {
     });
   }
   // Keep the globe, pins and counters on one clock during deceleration.
-  const phone = matchMedia(
-    "(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)",
-  );
   const idleDelay = 60000,
     brakingTime = 3000;
   let lastActivity = performance.now(),
@@ -586,9 +583,7 @@ function rotatingEarth(image) {
       raf = requestAnimationFrame(tick);
       return;
     }
-    const braking = phone.matches
-      ? (now - lastActivity - idleDelay) / brakingTime
-      : 0;
+    const braking = (now - lastActivity - idleDelay) / brakingTime;
     if (last) elapsed += Math.min(100, now - last) * (1 - ease(braking));
     last = now;
     draw?.(elapsed);
@@ -651,18 +646,10 @@ function rotatingEarth(image) {
       sync();
     }
   }
-  function configureIdle() {
-    for (const type of ["pointerdown", "scroll", "keydown"]) {
-      if (phone.matches)
-        document.addEventListener(type, activity, { passive: true });
-      else document.removeEventListener(type, activity);
-    }
-    lastActivity = performance.now();
-    resting = false;
-    sync();
+  for (const type of ["pointermove", "pointerdown", "scroll", "keydown"]) {
+    document.addEventListener(type, activity, { passive: true });
   }
-  phone.onchange = configureIdle;
-  configureIdle();
+  sync();
   document.addEventListener("visibilitychange", sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
