@@ -119,6 +119,13 @@
                   <stop offset=".48" stop-color="#36eaff" stop-opacity=".65" />
                   <stop offset="1" stop-color="#00baff" stop-opacity="0" />
                 </radialGradient>
+                <radialGradient id="impact-light">
+                  <stop stop-color="#fff" />
+                  <stop offset=".18" stop-color="#fff5ce" />
+                  <stop offset=".32" stop-color="#ffb02e" stop-opacity=".98" />
+                  <stop offset=".53" stop-color="#ff8a00" stop-opacity=".77" />
+                  <stop offset="1" stop-color="#ff8a00" stop-opacity="0" />
+                </radialGradient>
               </defs>
               <g class="network" aria-hidden="true">
                 <g class="links" stroke="#dcffff" stroke-width="1" />
@@ -152,17 +159,17 @@
                 </g>
               </g>
               <g class="pin-flash" opacity="0">
-                <circle class="halo" fill="url(#pin-light)" />
+                <circle class="halo" fill="url(#impact-light)" />
                 <circle
                   class="wave"
                   fill="none"
-                  stroke="#dcffff"
+                  stroke="#ffd166"
                   stroke-width="2"
                 />
                 <circle
                   class="core"
                   fill="white"
-                  stroke="#22dfff"
+                  stroke="#ff8a00"
                   stroke-width="2.5"
                 />
               </g>
