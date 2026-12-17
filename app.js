@@ -13,14 +13,6 @@ const CATEGORY_LABELS = {
   AI_TOOLS: "AI tools",
   OTHER: "Other",
 };
-const menu = document.querySelector("#menu");
-menu.onclick = () =>
-  menu.setAttribute(
-    "aria-expanded",
-    menu.getAttribute("aria-expanded") !== "true",
-  );
-document.querySelector("#nav").onclick = () =>
-  menu.setAttribute("aria-expanded", "false");
 let actors = [],
   visible = 12;
 const grid = document.querySelector("#actorGrid");
@@ -251,9 +243,7 @@ function buildFilters() {
   }
 }
 function updateCounts(list) {
-  savedRow.count.textContent = actors.filter((a) =>
-    bookmarks.has(a.name),
-  ).length;
+  updateSavedCount();
   for (const input of $("facets").querySelectorAll("fieldset input")) {
     const key = input.name;
     const n = list.filter(
@@ -281,21 +271,24 @@ function clearFilters() {
   resetPage();
 }
 $("resetFilters").onclick = clearFilters;
-function filtered() {
-  const words = normalize(searchInput.value).split(" ").filter(Boolean);
+function searchActors(query) {
+  const words = normalize(query).split(" ").filter(Boolean);
   const exact = actors.find(
-    (a) =>
-      a.name === searchInput.value.trim().toLowerCase() && a.name.includes("-"),
+    (a) => a.name === query.trim().toLowerCase() && a.name.includes("-"),
   );
   const list = exact
     ? [exact]
     : actors.filter((a) => words.every((w) => a.search.includes(w)));
-  updateCounts(list);
   const score = (a) =>
     words.reduce(
       (n, w) => n + Number(normalize(a.title || a.name).includes(w)),
       0,
     );
+  return { list, score };
+}
+function filtered() {
+  const { list, score } = searchActors(searchInput.value);
+  updateCounts(list);
   return list
     .filter((a) => matches(a))
     .sort((a, b) => {
@@ -341,7 +334,7 @@ function rates(event) {
     .map(([k, v]) => [k, v.tieredEventPriceUsd])
     .filter(([, v]) => Number.isFinite(v));
 }
-function pricing(btn, a, url) {
+function priceSummary(a) {
   const info = a.currentPricingInfo;
   const events = Object.values(info?.pricingPerEvent?.actorChargeEvents || {});
   const primary = events.find((e) => e.isPrimaryEvent);
@@ -352,6 +345,10 @@ function pricing(btn, a, url) {
       usd(min * 1000) +
       " / 1K events"
     : a.pricing[0];
+  return { caption, primary };
+}
+function pricing(btn, a, url) {
+  const { caption, primary } = priceSummary(a);
   btn.textContent = caption;
   if (primary)
     btn.title =
@@ -429,17 +426,23 @@ function bookmark(btn, a) {
     if (!onlySaved) bookmark(btn, a);
   };
 }
+function updateSavedCount() {
+  const count = actors.filter((a) => bookmarks.has(a.name)).length;
+  savedRow.count.textContent = count;
+  for (const badge of document.querySelectorAll(".saved-count")) {
+    badge.hidden = !count;
+    badge.textContent = count;
+  }
+  $("goSaved").setAttribute("aria-label", "Saved Actors (" + count + ")");
+}
 function toggleSaved(a) {
   if (bookmarks.has(a.name)) bookmarks.delete(a.name);
   else bookmarks.add(a.name);
   try {
     localStorage.setItem("av-saved", JSON.stringify([...bookmarks]));
   } catch {}
+  updateSavedCount();
   if (onlySaved) render();
-  else
-    savedRow.count.textContent = actors.filter((actor) =>
-      bookmarks.has(actor.name),
-    ).length;
 }
 function closeSuggestions() {
   suggestions.hidden = true;
@@ -754,7 +757,12 @@ function openPreview(a, link, caption) {
   save.onclick = () => {
     toggleSaved(a);
     syncSave();
-    if (!onlySaved) bookmark(link.closest("article").querySelector(".save"), a);
+    if (!onlySaved) {
+      const card = [...grid.querySelectorAll(".actor-card")].find(
+        (card) => card.dataset.name === a.name,
+      );
+      if (card) bookmark(card.querySelector(".save"), a);
+    }
   };
   let requested = false;
   function pane(name) {
@@ -808,12 +816,14 @@ async function init() {
       grid.innerHTML =
         '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify ↗</a></div>';
       searchInput.disabled = sortSelect.disabled = true;
+      document.dispatchEvent(new Event("catalog-ready"));
       return;
     }
   }
   actors.forEach(prepare);
   buildFilters();
   render();
+  document.dispatchEvent(new Event("catalog-ready"));
   initShowcase(actors, offline);
 }
 
@@ -832,9 +842,7 @@ loadMore.addEventListener("click", () => {
 document.addEventListener("keydown", (e) => {
   if (
     e.key === "/" &&
-    !drawer.open &&
-    !prices.open &&
-    !$("preview").open &&
+    !document.querySelector("dialog[open]") &&
     document.activeElement !== searchInput
   ) {
     e.preventDefault();
