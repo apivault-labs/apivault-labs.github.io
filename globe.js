@@ -573,25 +573,48 @@ function rotatingEarth(image) {
       path.setAttribute("stroke-dasharray", progress + " 2");
     });
   }
+  // Keep the globe, pins and counters on one clock during deceleration.
+  const phone = matchMedia(
+    "(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)",
+  );
+  const idleDelay = 60000,
+    brakingTime = 3000;
+  let lastActivity = performance.now(),
+    resting = false;
   function tick(now) {
-    raf = requestAnimationFrame(tick);
-    if (last && now - last < 32) return;
-    if (last) elapsed += Math.min(100, now - last);
+    if (last && now - last < 32) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    const braking = phone.matches
+      ? (now - lastActivity - idleDelay) / brakingTime
+      : 0;
+    if (last) elapsed += Math.min(100, now - last) * (1 - ease(braking));
     last = now;
     draw?.(elapsed);
     paintScene();
+    if (braking >= 1) {
+      resting = true;
+      updateControl();
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function updateControl() {
+    const stopped = paused || resting;
+    control.hidden = false;
+    control.textContent = stopped ? "▶" : "Ⅱ";
+    control.setAttribute(
+      "aria-label",
+      stopped ? "Play animation" : "Pause animation",
+    );
   }
   function sync() {
     cancelAnimationFrame(raf);
     last = 0;
-    control.hidden = false;
-    control.textContent = paused ? "▶" : "Ⅱ";
-    control.setAttribute(
-      "aria-label",
-      paused ? "Play animation" : "Pause animation",
-    );
+    updateControl();
     paintScene();
-    if (paused || !visible || document.hidden) return;
+    if (paused || resting || !visible || document.hidden) return;
     if (!loading) {
       loading = true;
       rotatingEarth(figure.querySelector("img"))
@@ -603,10 +626,14 @@ function rotatingEarth(image) {
     raf = requestAnimationFrame(tick);
   }
   control.onclick = () => {
-    paused = !paused;
+    paused = !resting && !paused;
+    resting = false;
+    lastActivity = performance.now();
     sync();
   };
   reduced.onchange = () => {
+    resting = false;
+    lastActivity = performance.now();
     paused = reduced.matches;
     if (paused) elapsed = stillFrame();
     sync();
@@ -615,6 +642,27 @@ function rotatingEarth(image) {
     if (paused && reduced.matches) elapsed = stillFrame();
     sync();
   };
+  function activity(event) {
+    // Let the button's click handle playback exactly once.
+    if (paused || control.contains(event.target)) return;
+    lastActivity = performance.now();
+    if (resting) {
+      resting = false;
+      sync();
+    }
+  }
+  function configureIdle() {
+    for (const type of ["pointerdown", "scroll", "keydown"]) {
+      if (phone.matches)
+        document.addEventListener(type, activity, { passive: true });
+      else document.removeEventListener(type, activity);
+    }
+    lastActivity = performance.now();
+    resting = false;
+    sync();
+  }
+  phone.onchange = configureIdle;
+  configureIdle();
   document.addEventListener("visibilitychange", sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
