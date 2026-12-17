@@ -140,7 +140,10 @@ function rotatingEarth(image) {
   const back = figure.querySelectorAll("g[mask] path");
   const front = figure.querySelectorAll(".front path");
   const dots = figure.querySelectorAll(".signals circle");
-  const wave = figure.querySelector(".wave");
+  const flash = figure.querySelector(".pin-flash");
+  const halo = flash.querySelector(".halo");
+  const core = flash.querySelector(".core");
+  const wave = flash.querySelector(".wave");
 
   const format = new Intl.NumberFormat("en-US");
   const anchors = [...figure.querySelectorAll(".anchors g")];
@@ -189,7 +192,7 @@ function rotatingEarth(image) {
     const approach = ease(t / meeting);
     const release = ease((t - departure) / (interval - departure));
     const lock = approach * (1 - release);
-    const pulse = ease((t - meeting) / 1200);
+
     cards.slice(0, count).forEach((card, i) => {
       // Only the card at the intersection changes. Keep the others readable.
       const lastStep = step - ((step - i + count) % count);
@@ -253,10 +256,20 @@ function rotatingEarth(image) {
       const text = format.format(Math.round(total * progress)) + " " + unit;
       if (metric.textContent !== text) metric.textContent = text;
     });
-    wave.setAttribute("cx", x);
-    wave.setAttribute("cy", y);
-    wave.setAttribute("r", 8 + 42 * pulse);
-    wave.setAttribute("opacity", lock * (1 - pulse));
+
+    // Keep the burst on the same geographic point and clock as the orbit lock.
+    const impact = t - meeting;
+    const rise = ease(impact / 160);
+    const fade = 1 - ease((impact - 200) / 1100);
+    flash.setAttribute("opacity", rise * fade);
+    if (rise * fade > 0) {
+      flash.setAttribute("transform", "translate(" + x + " " + y + ")");
+      const spread = 1 - (1 - Math.min(impact / 1250, 1)) ** 2;
+      halo.setAttribute("r", 14 + 28 * rise + 8 * spread);
+      core.setAttribute("r", 6 + 4 * rise * fade);
+      wave.setAttribute("r", 9 + 38 * spread);
+      wave.setAttribute("opacity", 1 - spread * 0.8);
+    }
 
     // Solve the projected minor radius so every front arc passes through (x,y).
     // The rear half disappears behind the globe.

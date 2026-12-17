@@ -117,6 +117,12 @@
                   <stop offset=".85" stop-color="#fff" />
                   <stop offset="1" stop-color="#367cff" />
                 </radialGradient>
+                <radialGradient id="pin-light">
+                  <stop stop-color="#fff" />
+                  <stop offset=".22" stop-color="#baffff" stop-opacity=".98" />
+                  <stop offset=".48" stop-color="#36eaff" stop-opacity=".65" />
+                  <stop offset="1" stop-color="#00baff" stop-opacity="0" />
+                </radialGradient>
               </defs>
               <g fill="none" stroke-width="1.6">
                 <g mask="url(#behind)" stroke="#4989fa" opacity=".65">
@@ -135,12 +141,6 @@
                 <circle r="7" />
                 <circle r="7" />
               </g>
-              <circle
-                class="wave"
-                fill="none"
-                stroke="white"
-                stroke-width="2"
-              />
               <g class="anchors" stroke="white" stroke-width="2" fill="#1463ff">
                 <g>
                   <line />
@@ -154,6 +154,11 @@
                   <line />
                   <circle r="6" />
                 </g>
+              </g>
+              <g class="pin-flash" opacity="0">
+                <circle class="halo" fill="url(#pin-light)" />
+                <circle class="wave" fill="none" stroke="#dcffff" stroke-width="2" />
+                <circle class="core" fill="white" stroke="#22dfff" stroke-width="2.5" />
               </g>
             </svg>
             <div class="results">
@@ -391,7 +396,7 @@
       </article>
     </template>
 
-    <script src="globe.js?v=11" defer></script>
+    <script src="globe.js?v=12" defer></script>
     <script src="card-copy.js" defer></script>
     <script src="app.js?v=5" defer></script>
     <script type="application/ld+json">
