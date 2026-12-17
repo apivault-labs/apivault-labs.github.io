@@ -74,7 +74,6 @@ function toolIcon(node, slug, brand) {
     img.src = "brands/" + brand + ".svg";
   }
 }
-const category = (a) => a.categories?.[0] || "OTHER";
 
 function buildFilters() {
   const counts = actors.reduce((m, a) => {
@@ -114,7 +113,7 @@ function filtered() {
     (a) =>
       (activeCategory === "ALL" || a.categories?.includes(activeCategory)) &&
       (!q ||
-        `${a.title} ${a.description} ${displayCopy(a).slice(0,2).join(" ")} ${(a.categories || []).join(" ")}`
+        `${a.username}/${a.name} ${a.title} ${a.description} ${displayCopy(a).slice(0, 2).join(" ")} ${(a.categories || []).join(" ")}`
           .toLowerCase()
           .includes(q)),
   );
@@ -145,15 +144,16 @@ function render() {
   }
   list.slice(0, visible).forEach((a) => {
     const card = template.content.firstElementChild.cloneNode(true),
-      cat = category(a),
       s = a.stats || {};
 
-    card.querySelector(".card-category").textContent =
-      CATEGORY_LABELS[cat] || cat.replaceAll("_", " ");
+    const id = a.username + "/" + a.name;
+    card.querySelector(".actor-id").textContent = id;
     const [title, summary, brand] = displayCopy(a);
     toolIcon(card.querySelector(".tool-logo"), a.name, brand);
     card.querySelector("h3").textContent = title;
-    card.querySelector("p").textContent = /under maintenance/i.test(a.description)
+    card.querySelector("p").textContent = /under maintenance/i.test(
+      a.description,
+    )
       ? "Collection is under maintenance. Check Apify for updates."
       : summary;
     const users = card.querySelector(".users"),
@@ -167,14 +167,17 @@ function render() {
     }
     if (!rating.hidden) {
       const value = Number(s.actorReviewRating).toFixed(1);
-      rating.querySelector("b").textContent = value;
+      const count = s.actorReviewCount;
+      rating.querySelector("b").textContent =
+        value +
+        (count != null ? " (" + count.toLocaleString("en-US") + ")" : "");
       rating.title = value + " out of 5";
       rating.setAttribute("aria-label", rating.title);
     }
     const link = card.querySelector(".card-link");
     link.href = "https://apify.com/" + a.username + "/" + a.name;
     link.setAttribute("aria-label", "Open " + title + " on Apify");
-    link.title = a.title;
+    link.title = "Open on Apify · " + id;
     grid.appendChild(card);
   });
   loadMore.hidden = visible >= list.length;
