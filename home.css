@@ -682,3 +682,123 @@ footer > div {
     animation: none;
   }
 }
+.callout {
+  position: absolute;
+  z-index: 4;
+  left: clamp(20%, var(--callout-x, 50%), 80%);
+  top: clamp(16%, var(--callout-y, 44%), 78%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 210px;
+  padding: 12px 16px 12px 12px;
+  border: 1px solid #d5e4fb;
+  border-radius: 14px;
+  background: #fffffff2;
+  box-shadow:
+    0 15px 34px #134ba52b,
+    0 2px 6px #134ba514;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.78);
+  transform-origin: center bottom;
+}
+.callout::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -16px;
+  width: 1px;
+  height: 16px;
+  background: linear-gradient(#5f9aff, transparent);
+}
+.callout.is-visible {
+  animation: callout-arrive 0.72s cubic-bezier(0.16, 0.78, 0.28, 1) forwards;
+}
+.callout-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #e8f1ff;
+  color: #1558fe;
+  font: 800 17px Arial;
+  font-style: normal;
+}
+.callout-service,
+.callout-metric,
+.callout-detail {
+  display: block;
+}
+.callout-service {
+  color: #4b5e78;
+  font-size: 11px;
+  font-weight: 700;
+}
+.callout-metric {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.callout-detail {
+  color: #6c7d94;
+  font-size: 11px;
+}
+.orbit-lines {
+  transform-origin: 280px 240px;
+  transition: transform 0.24s ease-out;
+}
+.converging .orbit-lines {
+  transform: scale(calc(1 - var(--convergence) * 0.14));
+}
+.is-paused .orbits,
+.is-paused .orbit-lines {
+  animation-play-state: paused;
+}
+@keyframes callout-arrive {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.72);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (max-width: 760px) {
+  .callout {
+    min-width: 176px;
+    padding: 9px 11px 9px 9px;
+    gap: 8px;
+  }
+  .callout-icon {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .callout-service,
+  .callout-detail {
+    font-size: 9px;
+  }
+  .callout-metric {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout.is-visible {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  .orbit-lines {
+    transition: none;
+  }
+}

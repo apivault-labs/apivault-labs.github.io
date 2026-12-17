@@ -86,59 +86,64 @@ function rotatingEarth(image) {
     };
   });
 }
-
 (() => {
   const figure = document.querySelector(".hero figure");
   const control = figure.querySelector(".motion");
-  const tags = figure.querySelectorAll(".tag");
+  const callout = figure.querySelector(".callout");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const samples = [
-    [
-      ["⌖", "Business location", "London, UK"],
-      ["⌖", "Store location", "Tokyo, JP"],
-      ["⌖", "Job location", "Berlin, DE"],
-      ["⌖", "Hotel location", "Paris, FR"],
-      ["⌖", "Office location", "Austin, US"],
-    ],
-    [
-      ["$", "Product price", "$49.00"],
-      ["★", "Review rating", "4.8 / 5"],
-      ["%", "Discount", "25% off"],
-      ["↗", "Video views", "128,400"],
-      ["$", "Nightly rate", "$125.00"],
-    ],
-    [
-      ["</>", "Store platform", "Shopify"],
-      ["</>", "Website CMS", "WordPress"],
-      ["#", "Social network", "Instagram"],
-      ["</>", "JS framework", "React"],
-      ["▶", "Video platform", "YouTube"],
-    ],
+  const stories = [
+    ["⌖", "Google Maps Scraper", "12,480 places found", "in London, UK"],
+    ["S", "Shopify Leads", "8,420 stores found", "with contact data"],
+    ["▶", "YouTube Transcripts", "3,680 videos parsed", "ready for research"],
+    ["★", "Review Monitor", "28,940 reviews found", "with ratings and text"],
+    ["$", "Price Tracker", "6,240 products checked", "in 30 seconds"],
+    ["</>", "Tech Stack Lookup", "15,870 websites scanned", "with CMS details"],
   ];
   let paused = reduced.matches,
     visible = false,
     raf = 0,
     last = 0,
     elapsed = 0,
-    step = 0,
+    storyIndex = -1,
     draw,
     loading = false;
-  function changeTag() {
-    const index = step % 3;
-    const tag = tags[index];
-    const [icon, label, value] =
-      samples[index][(1 + Math.floor(step / 3)) % samples[index].length];
-    step++;
-    tag.querySelector("i").textContent = icon;
-    const bold = document.createElement("b");
-    bold.textContent = value;
-    tag.querySelector("div").replaceChildren(label, bold);
-    tag.animate(
-      [
-        { opacity: 0, transform: "translateY(7px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 420, easing: "cubic-bezier(.2,.7,.25,1)" },
+  function setStory(index) {
+    const [icon, service, metric, detail] = stories[index];
+    callout.querySelector(".callout-icon").textContent = icon;
+    callout.querySelector(".callout-service").textContent = service;
+    callout.querySelector(".callout-metric").textContent = metric;
+    callout.querySelector(".callout-detail").textContent = detail;
+    callout.classList.remove("is-visible");
+    void callout.offsetWidth;
+    callout.classList.add("is-visible");
+  }
+  function paintScene() {
+    const cycle = 7200;
+    const phase = (elapsed % cycle) / cycle;
+    const nextStory = Math.floor(elapsed / cycle) % stories.length;
+    if (nextStory !== storyIndex) {
+      storyIndex = nextStory;
+      setStory(storyIndex);
+    }
+    const convergence =
+      phase < 0.22
+        ? phase / 0.22
+        : phase < 0.42
+          ? 1 - (phase - 0.22) / 0.2
+          : phase > 0.78
+            ? (phase - 0.78) / 0.22
+            : 0;
+    figure.style.setProperty("--convergence", convergence.toFixed(3));
+    figure.classList.toggle("converging", convergence > 0.02);
+    figure.classList.toggle("is-paused", paused || !visible || document.hidden);
+    const angle = phase * Math.PI * 2 - Math.PI / 2;
+    const x = 50 + Math.cos(angle) * (8 + convergence * 10);
+    const y = 44 + Math.sin(angle) * (7 + convergence * 9);
+    figure.style.setProperty("--callout-x", x + "%");
+    figure.style.setProperty("--callout-y", y + "%");
+    callout.classList.toggle(
+      "is-visible",
+      phase > 0.16 && phase < 0.76 && !paused && visible,
     );
   }
   function tick(now) {
@@ -147,33 +152,26 @@ function rotatingEarth(image) {
     if (last) elapsed += Math.min(100, now - last);
     last = now;
     draw?.(elapsed);
-    if (elapsed > 2600 * (step + 1)) changeTag();
+    paintScene();
   }
   function sync() {
     cancelAnimationFrame(raf);
     last = 0;
     control.hidden = false;
-    figure.classList.toggle("is-paused", paused || !visible || document.hidden);
     control.textContent = paused ? "▶" : "Ⅱ";
     control.setAttribute(
       "aria-label",
       paused ? "Play animation" : "Pause animation",
     );
-    if (paused || !visible || document.hidden) {
-      tags.forEach((tag) =>
-        tag.getAnimations().forEach((anim) => anim.finish()),
-      );
-      return;
-    }
+    paintScene();
+    if (paused || !visible || document.hidden) return;
     if (!loading) {
       loading = true;
       rotatingEarth(figure.querySelector("img"))
         ?.then((render) => {
           draw = render;
         })
-        .catch(() => {
-          /* Keep the static globe. */
-        });
+        .catch(() => {});
     }
     raf = requestAnimationFrame(tick);
   }
