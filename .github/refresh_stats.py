@@ -1,53 +1,42 @@
-"""Refresh the static homepage from the public Apify developer profile."""
+"""Refresh stats.json from public Apify profile and Actor metadata."""
+import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+ROOT = Path(__file__).resolve().parents[1]
 PROFILE = "https://apify.com/apivault_labs"
+ACTORS = {"shopify":"shopify-leads-database", "woocommerce":"woocommerce-leads-database", "wordpress":"wordpress-leads-database", "wix":"wix-leads-database", "magento":"magento-leads-database"}
+HEADERS = {"User-Agent": "Apivault-Labs-Stats/1.0"}
 
+def get(url):
+    with urlopen(Request(url, headers=HEADERS), timeout=30) as response:
+        return response.read().decode("utf-8")
 
-def metrics(page):
-    # The profile embeds its developer metrics in the Next.js response.
+def profile_metrics(page):
     page = page.replace(r'\"', '"')
-    if '"dnsFriendlyUsername":"apivault-labs"' not in page:
-        raise ValueError("Unexpected developer profile")
-
     def field(name, pattern=r"[0-9]+"):
         matches = set(re.findall(r'"' + name + r'":(' + pattern + r')(?=[,}])', page))
-        if len(matches) != 1:
-            raise ValueError(f"Missing or conflicting {name}")
+        if len(matches) != 1: raise ValueError(f"Missing or conflicting {name}")
         return matches.pop()
-
-    total = int(field("actorsTotalUsers"))
-    monthly = int(field("activeUsers30Days"))
-    actors = int(field("actorsCount"))
+    total, monthly, actors = int(field("actorsTotalUsers")), int(field("activeUsers30Days")), int(field("actorsCount"))
     rate = float(field("runSuccessRate", r"[0-9]+(?:\.[0-9]+)?"))
-    if not (0 <= monthly <= total and total > 0 and actors > 0 and 0 <= rate <= 1):
-        raise ValueError("Inconsistent Apify metrics")
-    return dict(total=f"{total:,}", monthly=f"{monthly:,}", actors=f"{actors:,}",
-                success=f"{rate:.1%}")
+    if not (0 <= monthly <= total and total > 0 and actors > 0 and 0 <= rate <= 1): raise ValueError("Inconsistent Apify profile metrics")
+    return {"totalUsers": total, "monthlyUsers": monthly, "publicActors": actors, "successfulRuns": round(rate * 100, 1)}
 
+def actor_stat(name):
+    data = json.loads(get(f"https://api.apify.com/v2/acts/apivault_labs~{name}"))["data"]
+    text = " ".join(str(data.get(key, "")) for key in ("title", "readmeSummary"))
+    match = re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(M|K)\+", text, re.I)
+    if not match: raise ValueError(f"Missing public record count for {name}")
+    number, unit = match.groups(); value = int(float(number) * (1_000_000 if unit.upper() == "M" else 1_000))
+    return {"label": f"{number}{unit.upper()}+", "value": value}
 
-def update(html, values, today):
-    for name, value in values.items():
-        pattern = rf'(<dd data-stat="{name}">)[^<]*(</dd>)'
-        html, count = re.subn(pattern, rf'\g<1>{value}\g<2>', html)
-        if count != 1:
-            raise ValueError(f"Missing or duplicate {name} field")
-    stamp = f'<time datetime="{today}">{today:%b} {today.day}, {today.year}</time>'
-    html, count = re.subn(r'(<time datetime=")[^"]+">[^<]*</time>', stamp, html)
-    if count != 1:
-        raise ValueError("Expected one profile date")
-    return html
+def main():
+    today = datetime.now(timezone.utc).date().isoformat()
+    stats = {"updatedAt": today, "sourceDate": today, "sourceLabel": f"Live Apify source records · updated {today}.", "profile": profile_metrics(get(PROFILE)), "platforms": {key: actor_stat(actor) for key, actor in ACTORS.items()}}
+    (ROOT / "stats.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(stats, indent=2))
 
-
-if __name__ == "__main__":
-    with urlopen(Request(PROFILE, headers={"User-Agent": "Apivault-Labs-Stats/1.0"}), timeout=30) as response:
-        values = metrics(response.read().decode())
-    path = Path(__file__).resolve().parents[1] / "index.html"
-    html = path.read_text(encoding="utf-8")
-    refreshed = update(html, values, datetime.now(timezone.utc).date())
-    if html != refreshed:
-        path.write_text(refreshed, encoding="utf-8", newline="\n")
-    print(values)
+if __name__ == "__main__": main()

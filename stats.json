@@ -1,18 +1,33 @@
 {
-  "updatedAt": "2026-12-18",
-  "sourceDate": "2026-12-16",
-  "sourceLabel": "Source records on Dec 16, 2026, before filters. Groups may overlap.",
+  "updatedAt": "2026-12-17",
+  "sourceDate": "2026-12-17",
+  "sourceLabel": "Live Apify source records \u00b7 updated 2026-12-17.",
   "profile": {
-    "totalUsers": 9920,
+    "totalUsers": 9921,
     "monthlyUsers": 1911,
     "publicActors": 127,
     "successfulRuns": 98.6
   },
   "platforms": {
-    "shopify": { "label": "6,791,036", "value": 6791036 },
-    "woocommerce": { "label": "6,453,567", "value": 6453567 },
-    "wordpress": { "label": "34M+", "value": 34000000 },
-    "wix": { "label": "8,933,266", "value": 8933266 },
-    "magento": { "label": "105,302", "value": 105302 }
+    "shopify": {
+      "label": "10.2M+",
+      "value": 10200000
+    },
+    "woocommerce": {
+      "label": "8.4M+",
+      "value": 8400000
+    },
+    "wordpress": {
+      "label": "35.9M+",
+      "value": 35900000
+    },
+    "wix": {
+      "label": "9M+",
+      "value": 9000000
+    },
+    "magento": {
+      "label": "142K+",
+      "value": 142000
+    }
   }
 }
