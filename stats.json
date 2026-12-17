@@ -1,0 +1,18 @@
+{
+  "updatedAt": "2026-12-18",
+  "sourceDate": "2026-12-16",
+  "sourceLabel": "Source records on Dec 16, 2026, before filters. Groups may overlap.",
+  "profile": {
+    "totalUsers": 9920,
+    "monthlyUsers": 1911,
+    "publicActors": 127,
+    "successfulRuns": 98.6
+  },
+  "platforms": {
+    "shopify": { "label": "6,791,036", "value": 6791036 },
+    "woocommerce": { "label": "6,453,567", "value": 6453567 },
+    "wordpress": { "label": "34M+", "value": 34000000 },
+    "wix": { "label": "8,933,266", "value": 8933266 },
+    "magento": { "label": "105,302", "value": 105302 }
+  }
+}

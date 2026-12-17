@@ -1,19 +1,30 @@
 (() => {
-  const block = document.querySelector(".profile-stats dl");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!block || reduced.matches || !window.IntersectionObserver) return;
-
-  const observer = new IntersectionObserver(
-    ([entry]) => {
+  const setText = (selector, value) => document.querySelectorAll(selector).forEach((node) => { node.textContent = value; });
+  const format = (value) => Number(value).toLocaleString("en-US");
+  function update(stats) {
+    const profile = stats.profile || {};
+    for (const [key, value] of Object.entries({total: profile.totalUsers, monthly: profile.monthlyUsers, actors: profile.publicActors})) {
+      if (value != null) setText(`[data-stat="${key}"]`, format(value));
+    }
+    if (profile.successfulRuns != null) setText('[data-stat="success"]', Number(profile.successfulRuns).toLocaleString("en-US", {maximumFractionDigits: 1}) + "%");
+    document.querySelectorAll("[data-platform-stat]").forEach((node) => {
+      const platform = stats.platforms?.[node.dataset.platformStat];
+      if (platform) node.textContent = platform.label;
+    });
+    if (stats.sourceLabel) setText("[data-stat-source]", stats.sourceLabel);
+  }
+  function animate() {
+    const block = document.querySelector(".profile-stats dl");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!block || reduced.matches || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
       if (entry.intersectionRatio < 0.3) return;
       observer.disconnect();
-      if (reduced.matches) return;
       const integer = new Intl.NumberFormat("en-US");
       const counters = Array.from(block.querySelectorAll("dd"), (cell) => {
         const label = cell.textContent;
         const percent = label.endsWith("%");
         const value = Number(label.replace(/[,%]/g, ""));
-        // Reserve the final width and expose only the real number to assistive technology.
         const fixed = document.createElement("span");
         fixed.textContent = label;
         fixed.style.opacity = "0";
@@ -21,28 +32,23 @@
         animated.setAttribute("aria-hidden", "true");
         cell.replaceChildren(fixed, animated);
         return (progress) => {
-          if (progress === 1) {
-            cell.textContent = label;
-            return;
-          }
+          if (progress === 1) return cell.replaceChildren(document.createTextNode(label));
           const n = value * progress;
-          const text = percent
-            ? n.toFixed(1) + "%"
-            : integer.format(Math.round(n));
-          if (animated.textContent !== text) animated.textContent = text;
+          animated.textContent = percent ? n.toFixed(1) + "%" : integer.format(Math.round(n));
         };
       });
       const start = performance.now();
-      function draw(now) {
-        const t = reduced.matches
-          ? 1
-          : Math.min(1, Math.max(0, now - start) / 1200);
-        for (const update of counters) update(1 - (1 - t) ** 3);
+      const draw = (now) => {
+        const t = Math.min(1, Math.max(0, now - start) / 1200);
+        counters.forEach((counter) => counter(1 - (1 - t) ** 3));
         if (t < 1) requestAnimationFrame(draw);
-      }
+      };
       draw(start);
-    },
-    { threshold: 0.3 },
-  );
-  observer.observe(block);
+    }, {threshold: 0.3});
+    observer.observe(block);
+  }
+  fetch("/stats.json", {cache: "no-cache"}).then((response) => {
+    if (!response.ok) throw Error("Statistics unavailable");
+    return response.json();
+  }).then((stats) => { update(stats); animate(); }).catch(() => {});
 })();
