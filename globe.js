@@ -184,12 +184,12 @@ function rotatingEarth(image) {
   const interval = 4200;
   const meeting = 1450;
   const departure = 3050;
-  const stillFrame = 2 * interval + departure;
+  const stillFrame = () => (narrow.matches ? 1 : 2) * interval + departure;
   let paused = reduced.matches,
     visible = false,
     raf = 0,
     last = 0,
-    elapsed = paused ? stillFrame : 0,
+    elapsed = paused ? stillFrame() : 0,
     draw,
     loading = false;
   function ease(t) {
@@ -344,10 +344,13 @@ function rotatingEarth(image) {
   };
   reduced.onchange = () => {
     paused = reduced.matches;
-    if (paused) elapsed = stillFrame;
+    if (paused) elapsed = stillFrame();
     sync();
   };
-  narrow.onchange = sync;
+  narrow.onchange = () => {
+    if (paused && reduced.matches) elapsed = stillFrame();
+    sync();
+  };
   document.addEventListener("visibilitychange", sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;

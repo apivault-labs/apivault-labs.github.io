@@ -84,6 +84,10 @@ header {
 nav {
   gap: clamp(16px, 2.4vw, 40px);
 }
+.brand img {
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
 .brand {
   font-size: 22px;
   letter-spacing: -1px;
@@ -139,10 +143,19 @@ nav {
 }
 .sky {
   background:
-    radial-gradient(ellipse 42% 95% at 76% 57%, #c2dbff 0%, transparent 84%),
+    radial-gradient(ellipse 42% 95% at var(--glow-x, 76%) 57%, #c2dbff 0%, transparent 84%),
     linear-gradient(112deg, #f8fbff, #eaf3ff);
   border-block: 1px solid #e4edfc;
   overflow: hidden;
+}
+@media (min-width: 1101px) {
+  .sky {
+    --globe-shift: clamp(24px, calc(25vw - 325px), 88px);
+    --glow-x: calc(50% + min(22.88vw, 316px) + var(--globe-shift));
+  }
+  .hero figure {
+    left: var(--globe-shift);
+  }
 }
 .hero {
   display: grid;
