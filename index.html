@@ -70,22 +70,59 @@
           <figure aria-label="Example data from web scraping tools">
             <img class="earth" src="earth.webp" alt="" fetchpriority="high" />
             <svg viewBox="0 0 560 480" aria-hidden="true">
-              <g fill="none" stroke="#528aff" stroke-width="1.25">
-                <path d="M100 233C-118 443 345 362 514 174Q581 91 443 110" />
-                <path
-                  d="M84 190Q-6 69 162 106C375 144 690 471 415 386"
-                  stroke-dasharray="4 5"
-                />
-                <path
-                  d="M139 377C49 482 422 262 436 72Q439 15 337 56"
-                  stroke="white"
-                  opacity=".8"
-                />
-              </g>
-              <g fill="#1558fe" stroke="white" stroke-width="3">
-                <circle cx="142" cy="340" r="7" />
-                <circle cx="415" cy="145" r="7" />
-                <circle cx="493" cy="195" r="6" />
+              <g class="orbits">
+                <g fill="none" stroke="#528aff" stroke-width="1.25">
+                  <path
+                    id="orbit-one"
+                    d="M100 233C-118 443 345 362 514 174Q581 91 443 110"
+                  />
+                  <path
+                    id="orbit-two"
+                    d="M84 190Q-6 69 162 106C375 144 690 471 415 386"
+                    stroke-dasharray="4 5"
+                  />
+                  <path
+                    id="orbit-three"
+                    d="M139 377C49 482 422 262 436 72Q439 15 337 56"
+                    stroke="white"
+                    opacity=".8"
+                  />
+                </g>
+                <g fill="#1558fe" stroke="white" stroke-width="3">
+                  <circle cx="142" cy="340" r="7" />
+                  <circle cx="415" cy="145" r="7" />
+                  <circle cx="493" cy="195" r="6" />
+                </g>
+                <g
+                  class="orbit-beacons"
+                  fill="#ffffff"
+                  stroke="#1558fe"
+                  stroke-width="2"
+                >
+                  <circle r="5">
+                    <animateMotion dur="13s" repeatCount="indefinite">
+                      <mpath href="#orbit-one" />
+                    </animateMotion>
+                  </circle>
+                  <circle r="4">
+                    <animateMotion
+                      dur="17s"
+                      begin="-5s"
+                      repeatCount="indefinite"
+                    >
+                      <mpath href="#orbit-two" />
+                    </animateMotion>
+                  </circle>
+                  <circle r="4">
+                    <animateMotion
+                      dur="21s"
+                      begin="-11s"
+                      repeatCount="indefinite"
+                    >
+                      <mpath href="#orbit-three" />
+                    </animateMotion>
+                  </circle>
+                </g>
               </g>
             </svg>
             <div class="tag place">

@@ -153,6 +153,7 @@ function rotatingEarth(image) {
     cancelAnimationFrame(raf);
     last = 0;
     control.hidden = false;
+    figure.classList.toggle("is-paused", paused || !visible || document.hidden);
     control.textContent = paused ? "▶" : "Ⅱ";
     control.setAttribute(
       "aria-label",

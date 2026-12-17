@@ -621,3 +621,64 @@ footer > div {
 .tag i {
   font-style: normal;
 }
+.orbits {
+  transform-origin: 280px 240px;
+  animation: orbit-turn 42s linear infinite;
+}
+.orbit-beacons circle {
+  filter: drop-shadow(0 0 5px #fff);
+}
+.tag {
+  will-change: transform;
+}
+.place {
+  animation: tag-drift-one 13s ease-in-out infinite;
+}
+.price {
+  animation: tag-drift-two 17s ease-in-out infinite;
+}
+.tech {
+  animation: tag-drift-three 21s ease-in-out infinite;
+}
+.is-paused .orbits,
+.is-paused .tag {
+  animation-play-state: paused;
+}
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tag-drift-one {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(5px, -4px);
+  }
+}
+@keyframes tag-drift-two {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-5px, 4px);
+  }
+}
+@keyframes tag-drift-three {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(4px, 4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbits,
+  .tag {
+    animation: none;
+  }
+}
