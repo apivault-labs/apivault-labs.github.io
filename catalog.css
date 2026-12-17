@@ -309,20 +309,20 @@ body:has(.catalog dialog[open]) {
   padding-right: 30px;
   overflow-wrap: anywhere;
 }
-#events {
+:is(#events, #charges) {
   font-size: 14px;
 }
-#events strong {
+:is(#events, #charges) strong {
   display: block;
   padding-top: 14px;
   border-top: 1px solid var(--line);
   margin-top: 14px;
 }
-#events p {
+:is(#events, #charges) p {
   margin: 8px 0;
   color: var(--muted);
 }
-#events div {
+:is(#events, #charges) div {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -422,12 +422,12 @@ body:has(.catalog dialog[open]) {
 #prices strong {
   font-size: 15px;
 }
-#events div {
+:is(#events, #charges) div {
   display: flex;
   justify-content: space-between;
   padding: 3px 0;
 }
-#events div span {
+:is(#events, #charges) div span {
   font-weight: 550;
   color: var(--muted);
 }
@@ -445,5 +445,325 @@ body:has(.catalog dialog[open]) {
 @media (prefers-reduced-motion: reduce) {
   #filterDrawer[open] {
     animation: none;
+  }
+}
+.catalog-status {
+  gap: 12px;
+}
+.live-dot {
+  margin-left: auto;
+}
+#viewSwitch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+#viewSwitch button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 32px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+#viewSwitch button:hover,
+#viewSwitch button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--blue);
+}
+#viewSwitch svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#actorGrid[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+#actorGrid[data-view="list"] .actor-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 165px 36px;
+  column-gap: 16px;
+  align-items: center;
+  padding: 17px;
+}
+#actorGrid[data-view="list"] .card-head {
+  display: contents;
+}
+#actorGrid[data-view="list"] .save {
+  grid-column: 4;
+  grid-row: 1;
+}
+#actorGrid[data-view="list"] .tool-logo {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+}
+#actorGrid[data-view="list"] .card-link {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0;
+  display: block;
+}
+#actorGrid[data-view="list"] .actor-id {
+  display: none;
+}
+#actorGrid[data-view="list"] .badge:not([hidden]) {
+  display: inline-block;
+  margin: 0 8px 0 0;
+  vertical-align: 2px;
+  padding: 2px 6px;
+}
+#actorGrid[data-view="list"] h3 {
+  display: inline;
+}
+#actorGrid[data-view="list"] p {
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#actorGrid[data-view="list"] .card-foot {
+  grid-row: 1;
+  grid-column: 3;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#preview {
+  padding: 0;
+  width: 650px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#preview[open] {
+  display: flex;
+  flex-direction: column;
+}
+.preview-head,
+.preview-actions,
+.preview-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+}
+.preview-head {
+  padding: 26px 56px 20px 26px;
+}
+.preview-head > div {
+  min-width: 0;
+}
+.preview-head .tool-logo {
+  width: 54px;
+  height: 54px;
+}
+.preview-head h3 {
+  line-height: 1.27;
+}
+.preview-nav {
+  border-bottom: 1px solid var(--line);
+  padding: 0 26px;
+  gap: 24px;
+}
+#preview .preview-nav button {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 0;
+  border-bottom: 3px solid transparent;
+}
+#preview .preview-nav button[aria-pressed="true"] {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.preview-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 26px;
+  min-height: 0;
+  font-size: 15px;
+}
+.preview-body p {
+  white-space: pre-line;
+}
+#previewStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 15px;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 20px;
+}
+#previewStats:empty {
+  display: none;
+}
+#previewStats dt {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+#previewStats dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+#previewPrice {
+  font-weight: 750;
+  color: var(--blue);
+  font-size: 14px;
+  margin-top: 18px;
+}
+#examples h4 {
+  margin: 0 0 8px;
+}
+#examples pre {
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 10px;
+  font:
+    13px/1.6 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 18px;
+}
+#examples p {
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.preview-actions {
+  padding: 16px 26px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+#previewSave {
+  border: 1px solid var(--line);
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#previewSave[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--tint);
+}
+#preview .btn {
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .catalog-status {
+    font-size: 12px;
+    gap: 6px;
+  }
+  #actorGrid[data-view="list"] .actor-card {
+    grid-template-columns: 34px minmax(0, 1fr) 32px;
+    column-gap: 10px;
+    padding: 12px;
+  }
+  #actorGrid[data-view="list"] .tool-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+  #actorGrid[data-view="list"] .save {
+    grid-column: 3;
+    align-self: start;
+  }
+  #actorGrid[data-view="list"] h3 {
+    font-size: 14px;
+  }
+  #actorGrid[data-view="list"] p {
+    display: none;
+  }
+  #actorGrid[data-view="list"] .card-foot {
+    grid-column: 1/-1;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    gap: 5px;
+  }
+  #actorGrid[data-view="list"] .card-stats {
+    margin-left: auto;
+  }
+  #preview {
+    max-height: 92dvh;
+  }
+  .preview-head {
+    padding: 18px 42px 12px 16px;
+    gap: 10px;
+  }
+  .preview-head h3 {
+    font-size: 16px;
+  }
+  .preview-head .tool-logo {
+    width: 38px;
+    height: 38px;
+  }
+  #preview .dismiss {
+    top: 8px;
+    right: 5px;
+  }
+  .preview-nav {
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 14px;
+  }
+  #preview .preview-nav button {
+    font-size: 12px;
+  }
+  .preview-body {
+    padding: 16px;
+    font-size: 14px;
+  }
+  .preview-actions {
+    padding: 12px;
+    gap: 8px;
+  }
+  #preview .btn,
+  #previewSave {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  #previewStats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 390px) {
+  .catalog-status {
+    flex-wrap: wrap;
+  }
+  .live-dot {
+    order: 3;
+    flex-basis: 100%;
+  }
+  #viewSwitch {
+    margin-left: auto;
+  }
+}
+@media (max-height: 490px) {
+  #preview[open] {
+    display: block;
+    overflow: auto;
+  }
+  .preview-actions {
+    background: var(--surface);
   }
 }

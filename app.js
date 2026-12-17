@@ -360,33 +360,44 @@ function pricing(btn, a, url) {
   btn.setAttribute("aria-label", "Pricing for " + a.title + ": " + caption);
   btn.onclick = () => {
     $("priceTitle").textContent = a.title;
-    const body = $("events");
-    body.replaceChildren();
-    function add(tag, text) {
-      const el = document.createElement(tag);
-      el.textContent = text;
-      body.append(el);
-    }
-    add("p", a.pricing[0] + (events.length ? " · USD per event" : ""));
-    for (const e of events) {
-      add("strong", e.eventTitle + (e.isPrimaryEvent ? " · Primary" : ""));
-      if (e.eventDescription) add("p", e.eventDescription);
-      for (const [plan, n] of rates(e)) {
-        const line = document.createElement("div"),
-          name = document.createElement("span");
-        name.textContent = plan === "FREE" ? "Free plan" : plan;
-        line.append(name, document.createTextNode(usd(n)));
-        body.append(line);
-      }
-    }
-    if (info?.isPPEPlatformUsagePaidByUser)
-      add("p", "Apify platform usage is charged separately.");
-    if (!events.length)
-      add("p", "Check Apify for platform usage and current terms.");
+    renderCharges($("events"), a);
     prices.querySelector("a").href = url;
     prices.showModal();
     prices.scrollTop = 0;
   };
+  return caption;
+}
+function renderCharges(body, a) {
+  const info = a.currentPricingInfo;
+  const events = Object.values(info?.pricingPerEvent?.actorChargeEvents || {});
+  body.replaceChildren();
+  function add(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    body.append(el);
+  }
+  add("p", a.pricing[0] + (events.length ? " · USD per event" : ""));
+  for (const e of events) {
+    add("strong", e.eventTitle + (e.isPrimaryEvent ? " · Primary" : ""));
+    if (e.eventDescription) add("p", e.eventDescription);
+    for (const [plan, n] of rates(e)) {
+      const line = document.createElement("div"),
+        name = document.createElement("span");
+      name.textContent = plan === "FREE" ? "Free plan" : plan;
+      line.append(name, document.createTextNode(usd(n)));
+      body.append(line);
+    }
+  }
+  if (info?.isPPEPlatformUsagePaidByUser)
+    add("p", "Apify platform usage is charged separately.");
+  if (!events.length)
+    add("p", "Check Apify for platform usage and current terms.");
+}
+function placeBadge(card) {
+  const badge = card.querySelector(".badge");
+  if (grid.dataset.view === "list")
+    card.querySelector(".card-link").prepend(badge);
+  else card.querySelector(".save").before(badge);
 }
 function showBadge(card, a) {
   const badge = card.querySelector(".badge");
@@ -414,19 +425,21 @@ function bookmark(btn, a) {
   btn.title = (saved ? "Remove from saved: " : "Save: ") + a.title;
   btn.setAttribute("aria-label", btn.title);
   btn.onclick = () => {
-    if (saved) bookmarks.delete(a.name);
-    else bookmarks.add(a.name);
-    try {
-      localStorage.setItem("av-saved", JSON.stringify([...bookmarks]));
-    } catch {}
-    if (onlySaved) render();
-    else {
-      bookmark(btn, a);
-      savedRow.count.textContent = actors.filter((a) =>
-        bookmarks.has(a.name),
-      ).length;
-    }
+    toggleSaved(a);
+    if (!onlySaved) bookmark(btn, a);
   };
+}
+function toggleSaved(a) {
+  if (bookmarks.has(a.name)) bookmarks.delete(a.name);
+  else bookmarks.add(a.name);
+  try {
+    localStorage.setItem("av-saved", JSON.stringify([...bookmarks]));
+  } catch {}
+  if (onlySaved) render();
+  else
+    savedRow.count.textContent = actors.filter((actor) =>
+      bookmarks.has(actor.name),
+    ).length;
 }
 function closeSuggestions() {
   suggestions.hidden = true;
@@ -503,7 +516,7 @@ drawer.onclose = () => $("rail").append(filters);
 matchMedia("(min-width: 941px)").onchange = (e) => {
   if (e.matches) drawer.close();
 };
-for (const dialog of [drawer, prices]) {
+for (const dialog of [drawer, prices, $("preview")]) {
   dialog.querySelector(".dismiss").onclick = () => dialog.close();
   dialog.onclick = (e) => {
     if (e.target === dialog) {
@@ -551,6 +564,7 @@ function render(autocomplete = false) {
     actorIcon(card.querySelector(".tool-logo"), a);
     card.dataset.name = a.name;
     showBadge(card, a);
+    placeBadge(card);
     bookmark(card.querySelector(".save"), a);
     card.querySelector("h3").textContent = title;
     card.querySelector("p").textContent = /under maintenance/i.test(
@@ -578,12 +592,189 @@ function render(autocomplete = false) {
     }
     const link = card.querySelector(".card-link");
     link.href = "https://apify.com/" + a.username + "/" + a.name;
-    link.setAttribute("aria-label", "Open " + title + " on Apify");
-    link.title = "Open on Apify · " + id;
-    pricing(card.querySelector(".event-price"), a, link.href);
+    link.setAttribute("aria-label", "Quick view: " + title);
+    link.setAttribute("aria-haspopup", "dialog");
+    link.title = "Quick view · " + id;
+    const caption = pricing(card.querySelector(".event-price"), a, link.href);
+    link.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openPreview(a, link, caption);
+    };
     grid.appendChild(card);
   });
   loadMore.hidden = visible >= list.length;
+}
+
+const preview = $("preview");
+function layout(view) {
+  grid.dataset.view = view === "list" ? "list" : "grid";
+  grid.querySelectorAll(".actor-card").forEach(placeBadge);
+  for (const button of $("viewSwitch").children) {
+    button.setAttribute(
+      "aria-pressed",
+      button.dataset.view === grid.dataset.view,
+    );
+    button.onclick = () => {
+      layout(button.dataset.view);
+      try {
+        localStorage.setItem("av-layout", button.dataset.view);
+      } catch {}
+    };
+  }
+}
+try {
+  layout(localStorage.getItem("av-layout"));
+} catch {
+  layout("grid");
+}
+
+function exampleJson(raw) {
+  try {
+    const value = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (value && typeof value === "object" && Object.keys(value).length)
+      return JSON.stringify(value, null, 2);
+  } catch {}
+}
+function documentedOutput(markdown) {
+  if (typeof markdown !== "string") return;
+  const sections = markdown.replaceAll("\r", "").split(/^#{1,6}\s+/m);
+  for (const section of sections) {
+    const heading = section.split("\n", 1)[0];
+    if (
+      !/\b(output|results?|dataset)\b/i.test(heading) ||
+      /\binput\b/i.test(heading)
+    )
+      continue;
+    const block = section.match(/^```(?:json)?[ \t]*\n([\s\S]*?)^```/im);
+    if (block) {
+      const text = exampleJson(block[1]);
+      if (text) return text;
+    }
+  }
+}
+function outputFields(build) {
+  const dataset = build?.actorDefinition?.storages?.dataset;
+  const fields = Object.keys(dataset?.fields?.properties || {});
+  if (fields.length) return fields;
+  return Object.values(dataset?.views || {}).find((view) =>
+    Array.isArray(view.transformation?.fields),
+  )?.transformation.fields;
+}
+let pendingExamples;
+const exampleCache = new Map();
+async function loadExamples(actor) {
+  const body = $("examples");
+  body.textContent = "Loading examples from Apify…";
+  const id = actor.id || actor.username + "~" + actor.name;
+  let examples = exampleCache.get(id);
+  if (!examples && id) {
+    const controller = new AbortController();
+    pendingExamples = controller;
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    async function fetchData(path) {
+      const result = await fetch(
+        "https://api.apify.com/v2/acts/" + encodeURIComponent(id) + path,
+        { signal: controller.signal },
+      );
+      if (!result.ok) throw Error("Unavailable");
+      return (await result.json()).data;
+    }
+    const [details, build] = await Promise.allSettled([
+      fetchData(""),
+      fetchData("/builds/default"),
+    ]);
+    clearTimeout(timeout);
+    if (pendingExamples !== controller) return;
+    pendingExamples = null;
+    const input = exampleJson(details.value?.exampleRunInput?.body);
+    const output = documentedOutput(build.value?.readme);
+    const fields = outputFields(build.value);
+    examples = { input, output, fields };
+    if (details.status === "fulfilled" && build.status === "fulfilled")
+      exampleCache.set(id, examples);
+  }
+  body.replaceChildren();
+  function add(title, text) {
+    const label = document.createElement("h4"),
+      content = document.createElement(text ? "pre" : "p");
+    label.textContent = title;
+    content.textContent =
+      text ||
+      "No example available here. See the Actor documentation on Apify.";
+    body.append(label, content);
+  }
+  add("Example input", examples?.input);
+  if (!examples?.output && examples?.fields?.length)
+    add("Output fields", examples.fields.join(", "));
+  else add("Example output", examples?.output);
+}
+preview.addEventListener("close", () => {
+  pendingExamples?.abort();
+  pendingExamples = null;
+});
+function openPreview(a, link, caption) {
+  const title = displayCopy(a)[0];
+  $("previewTitle").textContent = title;
+  preview.querySelector(".actor-id").textContent = a.username + "/" + a.name;
+  const icon = preview.querySelector(".tool-logo").cloneNode(false);
+  preview.querySelector(".tool-logo").replaceWith(icon);
+  actorIcon(icon, a);
+  $("description").textContent = a.description || displayCopy(a)[1];
+  const metrics = $("previewStats"),
+    s = a.stats || {};
+  metrics.replaceChildren();
+  function stat(label, value) {
+    if (value == null) return;
+    const item = document.createElement("div"),
+      term = document.createElement("dt"),
+      number = document.createElement("dd");
+    term.textContent = label;
+    number.textContent = value.toLocaleString("en-US");
+    item.append(term, number);
+    metrics.append(item);
+  }
+  stat("Total users", s.totalUsers);
+  stat("In 30 days", s.totalUsers30Days);
+  stat("Runs", s.totalRuns);
+  if (s.actorReviewRating > 0)
+    stat(
+      "Rating",
+      Number(s.actorReviewRating).toFixed(1) +
+        (s.actorReviewCount != null ? " (" + s.actorReviewCount + ")" : ""),
+    );
+  preview.querySelector("a").href = link.href;
+  const save = $("previewSave");
+  function syncSave() {
+    const saved = bookmarks.has(a.name);
+    save.textContent = saved ? "✓ Saved" : "Save";
+    save.setAttribute("aria-pressed", saved);
+  }
+  syncSave();
+  save.onclick = () => {
+    toggleSaved(a);
+    syncSave();
+    if (!onlySaved) bookmark(link.closest("article").querySelector(".save"), a);
+  };
+  let requested = false;
+  function pane(name) {
+    for (const button of preview.querySelectorAll("[data-pane]")) {
+      const on = button.dataset.pane === name;
+      button.setAttribute("aria-pressed", on);
+      $(button.dataset.pane).hidden = !on;
+      button.onclick = () => pane(button.dataset.pane);
+    }
+    preview.querySelector(".preview-body").scrollTop = 0;
+    if (name === "examples" && !requested) {
+      requested = true;
+      loadExamples(a);
+    }
+  }
+  $("previewPrice").textContent = caption + " · Pricing details →";
+  $("previewPrice").onclick = () => pane("charges");
+  renderCharges($("charges"), a);
+  pane("overview");
+  preview.showModal();
 }
 
 async function fetchCatalog() {
@@ -643,6 +834,7 @@ document.addEventListener("keydown", (e) => {
     e.key === "/" &&
     !drawer.open &&
     !prices.open &&
+    !$("preview").open &&
     document.activeElement !== searchInput
   ) {
     e.preventDefault();
