@@ -164,6 +164,13 @@ header .theme-toggle:hover {
   .load-more:hover {
     background: #194ed7;
   }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-color: #9abfff;
+  }
   .picks > a,
   .actor-card {
     background: var(--panel);
