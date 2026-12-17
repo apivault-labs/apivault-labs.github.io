@@ -9,7 +9,7 @@ const spin = (ms) => 12 + (360 * ms) / (18 * interval);
 function rotatingEarth(image) {
   const size = Math.min(
     800,
-    Math.round(image.clientWidth * Math.max(1.6, devicePixelRatio)),
+    Math.round(image.clientWidth * Math.min(2, Math.max(1.6, devicePixelRatio))),
   );
   if (!size) return;
   const canvas = document.createElement("canvas");
@@ -93,7 +93,8 @@ function rotatingEarth(image) {
     return (elapsed) => {
       const position = (2048 * spin(elapsed)) / 360;
       const offset = Math.floor(position);
-      const fraction = position - offset;
+      // Interpolate adjacent texels with 8 fractional bits.
+      const fraction = Math.round((position - offset) * 256);
       for (let i = 0; i < uv.length; i++) {
         const coord = uv[i];
         if (coord < 0) continue;
@@ -101,7 +102,7 @@ function rotatingEarth(image) {
         const column = (coord + offset) & 2047;
         const left = texture[row | column];
         const right = texture[row | ((column + 1) & 2047)];
-        const shade = Math.round(left + (right - left) * fraction);
+        const shade = left + (((right - left) * fraction + 128) >> 8);
         output[i] = colors[light[i] + shade];
       }
       ctx.putImageData(frame, 0, 0);
@@ -154,9 +155,6 @@ function rotatingEarth(image) {
   }
   let orbitKey = "";
   const flash = figure.querySelector(".pin-flash");
-  const halo = flash.querySelector(".halo");
-  const core = flash.querySelector(".core");
-  const wave = flash.querySelector(".wave");
 
   const format = new Intl.NumberFormat("en-US");
   const anchors = [...figure.querySelectorAll(".anchors g")];
@@ -308,18 +306,13 @@ function rotatingEarth(image) {
       if (metric.textContent !== text) metric.textContent = text;
     });
 
-    // Keep the burst on the same geographic point and clock as the orbit lock.
+    // Keep the glow on the same geographic point and clock as the orbit lock.
     const impact = t - meeting;
-    const rise = ease(impact / 160);
-    const fade = 1 - ease((impact - 200) / 1100);
+    const rise = ease(impact / 300);
+    const fade = 1 - ease((impact - 380) / 920);
     flash.setAttribute("opacity", rise * fade);
     if (rise * fade > 0) {
       flash.setAttribute("transform", "translate(" + x + " " + y + ")");
-      const spread = 1 - (1 - Math.min(impact / 1250, 1)) ** 2;
-      halo.setAttribute("r", 14 + 28 * rise + 8 * spread);
-      core.setAttribute("r", 6 + 4 * rise * fade);
-      wave.setAttribute("r", 9 + 38 * spread);
-      wave.setAttribute("opacity", 1 - spread * 0.8);
     }
   }
 
