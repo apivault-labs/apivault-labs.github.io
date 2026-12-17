@@ -152,7 +152,10 @@ function rotatingEarth(image) {
     return t * t * (3 - 2 * t);
   }
 
-  const interval = 2400;
+  // Keep the orbit, card and counter on the same pausable timeline.
+  const interval = 4200;
+  const meeting = 1450;
+  const departure = 3050;
   function paintScene() {
     const count = narrow.matches ? 2 : 3;
     const step = Math.floor(elapsed / interval);
@@ -171,14 +174,16 @@ function rotatingEarth(image) {
     const [u, v] = coords[active];
     const x = u * 5.6,
       y = v * 4.8;
-    const lock = ease(t / 900) * (1 - ease((t - 1660) / 740));
-    const pulse = ease((t - 900) / 760);
+    const approach = ease(t / meeting);
+    const release = ease((t - departure) / (interval - departure));
+    const lock = approach * (1 - release);
+    const pulse = ease((t - meeting) / 1200);
     cards.slice(0, count).forEach((card, i) => {
       // Only the card at the intersection changes. Keep the others readable.
       const lastStep = step - ((step - i + count) % count);
       const switching = i === active && step >= count;
       const cycle =
-        Math.floor(lastStep / count) - (switching && t < 900 ? 1 : 0);
+        Math.floor(lastStep / count) - (switching && t < meeting ? 1 : 0);
       const index = cycle <= 0 ? i : (i + cycle * count) % stories.length;
       const [logo, name, total, unit, slug] = stories[index];
       if (card.dataset.logo !== logo) {
@@ -189,28 +194,22 @@ function rotatingEarth(image) {
         card.setAttribute(
           "aria-label",
           name +
-            " вЂ” sample result, " +
+            " — sample result, " +
             format.format(total) +
             " " +
             unit +
             ". Open on Apify",
         );
       }
+      const age = t - meeting;
       const reveal = !switching
         ? 1
-        : t < 900
-          ? 1 - ease((t - 580) / 320)
-          : ease((t - 900) / 350);
+        : age < 0
+          ? 1 - ease((age + 700) / 700)
+          : ease(age / 1050);
       card.style.opacity = reveal;
-      card.style.setProperty(
-        "--zoom",
-        0.4 +
-          0.6 * reveal +
-          (i === active
-            ? 0.045 * Math.sin(Math.PI * ease((t - 950) / 570))
-            : 0),
-      );
-      const progress = switching && t >= 900 ? ease((t - 900) / 740) : 1;
+      card.style.setProperty("--zoom", 0.84 + 0.16 * reveal);
+      const progress = switching && age >= 0 ? ease(age / 1500) : 1;
       const metric = card.querySelector(".callout-metric");
       const text = format.format(Math.round(total * progress)) + " " + unit;
       if (metric.textContent !== text) metric.textContent = text;
@@ -222,6 +221,7 @@ function rotatingEarth(image) {
 
     // Solve the projected minor radius so every front arc passes through (x,y).
     // The rear half disappears behind the globe.
+    const signalOpacity = ease(t / 480) * ease((interval - t) / 480);
     dots.forEach((dot, i) => {
       const angle =
         [-0.55, 0.46, 1.35][i] + 0.26 * Math.sin(elapsed / 3600 + i);
@@ -254,19 +254,19 @@ function rotatingEarth(image) {
       const from = i === 1 ? 2.95 : 0.18;
       const a =
         from +
-        (target - from) * ease(t / 900) +
-        (Math.PI - from - target) * ease((t - 1660) / 740);
+        (target - from) * approach +
+        (Math.PI - from - target) * release;
       const [px, py] = point(a);
       const fraction = a / Math.PI;
       trails[i].setAttribute("d", front[i].getAttribute("d"));
       trails[i].setAttribute("stroke-dashoffset", 0.03 - fraction);
       trails[i].setAttribute(
         "opacity",
-        ease(t / 300) * (1 - lock) * (1 - ease((t - 2120) / 280)),
+        signalOpacity * (1 - lock),
       );
       dot.setAttribute("cx", px);
       dot.setAttribute("cy", py);
-      dot.setAttribute("opacity", ease(t / 320) * (1 - ease((t - 2080) / 320)));
+      dot.setAttribute("opacity", signalOpacity);
     });
   }
   function tick(now) {
@@ -281,7 +281,7 @@ function rotatingEarth(image) {
     cancelAnimationFrame(raf);
     last = 0;
     control.hidden = false;
-    control.textContent = paused ? "в–¶" : "в…Ў";
+    control.textContent = paused ? "▶" : "Ⅱ";
     control.setAttribute(
       "aria-label",
       paused ? "Play animation" : "Pause animation",
