@@ -734,10 +734,3 @@ figure svg {
     padding: 7px;
   }
 }
-
-/* Hide pending results before deferred JavaScript runs. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .callout {
-    visibility: hidden;
-  }
-}
