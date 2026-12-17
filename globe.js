@@ -89,59 +89,132 @@ function rotatingEarth(image) {
 (() => {
   const figure = document.querySelector(".hero figure");
   const control = figure.querySelector(".motion");
-  const callout = figure.querySelector(".callout");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // Illustrative examples only. Each result gets its own intersection.
+  const cards = [...figure.querySelectorAll(".callout")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const narrow = matchMedia("(max-width:760px)");
+  // Examples, not production counts. Keep the first three in sync with static HTML.
   const stories = [
-    ["⌖", "Google Maps Scraper", 12480, "places", "#1856ee", 364, 281],
-    ["S", "Shopify Leads", 8420, "stores", "#438419", 194, 297],
-    ["▶", "YouTube Transcripts", 3680, "transcripts", "#e51838", 333, 190],
-    ["★", "Trustpilot Reviews", 28940, "reviews", "#007961", 216, 211],
-    ["$", "Shopify Products", 6240, "products", "#438419", 355, 311],
-    ["</>", "Tech Stack Lookup", 15870, "websites", "#6342d4", 201, 259],
+    [
+      "trustpilot",
+      "Trustpilot",
+      28940,
+      "reviews",
+      "trustpilot-reviews-scraper",
+    ],
+    ["shopify", "Shopify", 8420, "stores", "shopify-leads-database"],
+    [
+      "google-maps",
+      "Google Maps",
+      12480,
+      "places",
+      "google-maps-scraper-emails-contact-details-leads",
+    ],
+    ["youtube-icon", "YouTube", 3680, "videos", "youtube-transcripts-scraper"],
+    [
+      "instagram-icon",
+      "Instagram",
+      38290,
+      "profiles",
+      "instagram-profile-scraper",
+    ],
+    ["facebook", "Facebook", 15680, "posts", "facebook-profile-scraper"],
   ];
+  for (const [logo] of stories) {
+    const img = new Image();
+    img.src = "brands/" + logo + ".svg";
+  }
+  const trails = [...figure.querySelectorAll(".front path")].map((path) => {
+    const tail = path.cloneNode();
+    tail.setAttribute("pathLength", 1);
+    tail.setAttribute("stroke", "white");
+    tail.setAttribute("stroke-width", 3);
+    tail.setAttribute("stroke-linecap", "round");
+    tail.setAttribute("stroke-dasharray", "0.06 1");
+    path.parentNode.append(tail);
+    return tail;
+  });
   const back = figure.querySelectorAll("g[mask] path");
   const front = figure.querySelectorAll(".front path");
   const dots = figure.querySelectorAll(".signals circle");
   const wave = figure.querySelector(".wave");
-  const metric = callout.querySelector(".callout-metric");
+
   const format = new Intl.NumberFormat("en-US");
   let paused = reduced.matches,
     visible = false,
     raf = 0,
     last = 0,
-    elapsed = paused ? 3000 : 0,
-    storyIndex = -1,
+    elapsed = paused ? 1700 : 0,
     draw,
     loading = false;
   function ease(t) {
     t = Math.min(1, Math.max(0, t));
     return t * t * (3 - 2 * t);
   }
+
+  const interval = 2400;
   function paintScene() {
-    const t = elapsed % 6000;
-    const index = Math.floor(elapsed / 6000) % stories.length;
-    const [icon, service, total, unit, tint, x, y] = stories[index];
-    if (index !== storyIndex) {
-      storyIndex = index;
-      callout.querySelector(".callout-icon").textContent = icon;
-      callout.querySelector(".callout-service").textContent = service;
-      callout.style.setProperty("--tint", tint);
-      callout.style.setProperty("--callout-x", (100 * x) / 560 + "%");
-      callout.style.setProperty("--callout-y", (100 * y) / 480 + "%");
-    }
-    const lock = ease(t / 1550) * (1 - ease((t - 4900) / 1100));
-    const reveal = ease((t - 1550) / 410) * (1 - ease((t - 4500) / 400));
-    callout.style.opacity = reveal;
-    callout.style.setProperty(
-      "--zoom",
-      0.18 + 0.82 * reveal + 0.04 * Math.sin(Math.PI * ease((t - 1820) / 400)),
-    );
-    const text =
-      format.format(Math.round(total * ease((t - 1600) / 850))) + " " + unit;
-    if (metric.textContent !== text) metric.textContent = text;
-    const pulse = ease((t - 1490) / 950);
+    const count = narrow.matches ? 2 : 3;
+    const step = Math.floor(elapsed / interval);
+    const t = elapsed % interval;
+    const active = step % count;
+    const coords = narrow.matches
+      ? [
+          [29, 38],
+          [71, 72],
+        ]
+      : [
+          [25, 35],
+          [75, 59],
+          [29, 84],
+        ];
+    const [u, v] = coords[active];
+    const x = u * 5.6,
+      y = v * 4.8;
+    const lock = ease(t / 900) * (1 - ease((t - 1660) / 740));
+    const pulse = ease((t - 900) / 760);
+    cards.slice(0, count).forEach((card, i) => {
+      // Only the card at the intersection changes. Keep the others readable.
+      const lastStep = step - ((step - i + count) % count);
+      const switching = i === active && step >= count;
+      const cycle =
+        Math.floor(lastStep / count) - (switching && t < 900 ? 1 : 0);
+      const index = cycle <= 0 ? i : (i + cycle * count) % stories.length;
+      const [logo, name, total, unit, slug] = stories[index];
+      if (card.dataset.logo !== logo) {
+        card.dataset.logo = logo;
+        card.querySelector("img").src = "brands/" + logo + ".svg";
+        card.querySelector(".callout-service").textContent = name;
+        card.href = "https://apify.com/apivault_labs/" + slug;
+        card.setAttribute(
+          "aria-label",
+          name +
+            " вЂ” sample result, " +
+            format.format(total) +
+            " " +
+            unit +
+            ". Open on Apify",
+        );
+      }
+      const reveal = !switching
+        ? 1
+        : t < 900
+          ? 1 - ease((t - 580) / 320)
+          : ease((t - 900) / 350);
+      card.style.opacity = reveal;
+      card.style.setProperty(
+        "--zoom",
+        0.4 +
+          0.6 * reveal +
+          (i === active
+            ? 0.045 * Math.sin(Math.PI * ease((t - 950) / 570))
+            : 0),
+      );
+      const progress = switching && t >= 900 ? ease((t - 900) / 740) : 1;
+      const metric = card.querySelector(".callout-metric");
+      const text = format.format(Math.round(total * progress)) + " " + unit;
+      if (metric.textContent !== text) metric.textContent = text;
+    });
     wave.setAttribute("cx", x);
     wave.setAttribute("cy", y);
     wave.setAttribute("r", 8 + 42 * pulse);
@@ -181,12 +254,19 @@ function rotatingEarth(image) {
       const from = i === 1 ? 2.95 : 0.18;
       const a =
         from +
-        (target - from) * ease(t / 1550) +
-        (Math.PI - from - target) * ease((t - 4900) / 1100);
+        (target - from) * ease(t / 900) +
+        (Math.PI - from - target) * ease((t - 1660) / 740);
       const [px, py] = point(a);
+      const fraction = a / Math.PI;
+      trails[i].setAttribute("d", front[i].getAttribute("d"));
+      trails[i].setAttribute("stroke-dashoffset", 0.03 - fraction);
+      trails[i].setAttribute(
+        "opacity",
+        ease(t / 300) * (1 - lock) * (1 - ease((t - 2120) / 280)),
+      );
       dot.setAttribute("cx", px);
       dot.setAttribute("cy", py);
-      dot.setAttribute("opacity", ease(t / 320) * (1 - ease((t - 5640) / 360)));
+      dot.setAttribute("opacity", ease(t / 320) * (1 - ease((t - 2080) / 320)));
     });
   }
   function tick(now) {
@@ -201,7 +281,7 @@ function rotatingEarth(image) {
     cancelAnimationFrame(raf);
     last = 0;
     control.hidden = false;
-    control.textContent = paused ? "▶" : "Ⅱ";
+    control.textContent = paused ? "в–¶" : "в…Ў";
     control.setAttribute(
       "aria-label",
       paused ? "Play animation" : "Pause animation",
@@ -224,9 +304,10 @@ function rotatingEarth(image) {
   };
   reduced.onchange = () => {
     paused = reduced.matches;
-    if (paused) elapsed = 3000;
+    if (paused) elapsed = 1700;
     sync();
   };
+  narrow.onchange = sync;
   document.addEventListener("visibilitychange", sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
