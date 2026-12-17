@@ -140,11 +140,56 @@ function rotatingEarth(image) {
   const wave = figure.querySelector(".wave");
 
   const format = new Intl.NumberFormat("en-US");
+  // Each set stays in separate vertical bands so mixed rounds fit during swaps.
+  const desktopTargets = [
+    [
+      [25, 32],
+      [75, 59],
+      [29, 86],
+    ],
+    [
+      [49, 32],
+      [25, 59],
+      [68, 86],
+    ],
+    [
+      [73, 31],
+      [35, 59],
+      [55, 86],
+    ],
+    [
+      [36, 31],
+      [73, 59],
+      [27, 86],
+    ],
+  ];
+  const phoneTargets = [
+    [
+      [29, 38],
+      [71, 72],
+    ],
+    [
+      [68, 40],
+      [30, 75],
+    ],
+    [
+      [42, 35],
+      [67, 78],
+    ],
+    [
+      [60, 38],
+      [34, 71],
+    ],
+  ];
+  const interval = 4200;
+  const meeting = 1450;
+  const departure = 3050;
+  const stillFrame = 2 * interval + departure;
   let paused = reduced.matches,
     visible = false,
     raf = 0,
     last = 0,
-    elapsed = paused ? 1700 : 0,
+    elapsed = paused ? stillFrame : 0,
     draw,
     loading = false;
   function ease(t) {
@@ -153,25 +198,14 @@ function rotatingEarth(image) {
   }
 
   // Keep the orbit, card and counter on the same pausable timeline.
-  const interval = 4200;
-  const meeting = 1450;
-  const departure = 3050;
   function paintScene() {
     const count = narrow.matches ? 2 : 3;
     const step = Math.floor(elapsed / interval);
     const t = elapsed % interval;
     const active = step % count;
-    const coords = narrow.matches
-      ? [
-          [29, 38],
-          [71, 72],
-        ]
-      : [
-          [25, 35],
-          [75, 59],
-          [29, 84],
-        ];
-    const [u, v] = coords[active];
+    const targets = narrow.matches ? phoneTargets : desktopTargets;
+    const round = Math.floor(step / count);
+    const [u, v] = targets[round % targets.length][active];
     const x = u * 5.6,
       y = v * 4.8;
     const approach = ease(t / meeting);
@@ -181,9 +215,18 @@ function rotatingEarth(image) {
     cards.slice(0, count).forEach((card, i) => {
       // Only the card at the intersection changes. Keep the others readable.
       const lastStep = step - ((step - i + count) % count);
-      const switching = i === active && step >= count;
-      const cycle =
-        Math.floor(lastStep / count) - (switching && t < meeting ? 1 : 0);
+      const age = t - meeting;
+      const arriving = i === active && age >= 0;
+      const waiting =
+        lastStep < 0 || (lastStep < count && i === active && age < 0);
+      // Move a replacement only after its predecessor has faded out.
+      const cycle = Math.max(
+        0,
+        Math.floor(lastStep / count) - (i === active && age < 0 ? 1 : 0),
+      );
+      const [left, top] = targets[cycle % targets.length][i];
+      card.style.setProperty("--x", left + "%");
+      card.style.setProperty("--y", top + "%");
       const index = cycle <= 0 ? i : (i + cycle * count) % stories.length;
       const [logo, name, total, unit, slug] = stories[index];
       if (card.dataset.logo !== logo) {
@@ -201,15 +244,17 @@ function rotatingEarth(image) {
             ". Open on Apify",
         );
       }
-      const age = t - meeting;
-      const reveal = !switching
-        ? 1
-        : age < 0
-          ? 1 - ease((age + 700) / 700)
-          : ease(age / 1050);
+      const reveal = waiting
+        ? 0
+        : i !== active
+          ? 1
+          : age < 0
+            ? 1 - ease((age + 700) / 700)
+            : ease(age / 1050);
+      card.style.visibility = reveal > 0 ? "visible" : "hidden";
       card.style.opacity = reveal;
       card.style.setProperty("--zoom", 0.84 + 0.16 * reveal);
-      const progress = switching && age >= 0 ? ease(age / 1500) : 1;
+      const progress = arriving ? ease(age / 1500) : 1;
       const metric = card.querySelector(".callout-metric");
       const text = format.format(Math.round(total * progress)) + " " + unit;
       if (metric.textContent !== text) metric.textContent = text;
@@ -253,17 +298,12 @@ function rotatingEarth(image) {
       back[i].setAttribute("d", arc + (minor >= 0 ? 0 : 1) + " " + end);
       const from = i === 1 ? 2.95 : 0.18;
       const a =
-        from +
-        (target - from) * approach +
-        (Math.PI - from - target) * release;
+        from + (target - from) * approach + (Math.PI - from - target) * release;
       const [px, py] = point(a);
       const fraction = a / Math.PI;
       trails[i].setAttribute("d", front[i].getAttribute("d"));
       trails[i].setAttribute("stroke-dashoffset", 0.03 - fraction);
-      trails[i].setAttribute(
-        "opacity",
-        signalOpacity * (1 - lock),
-      );
+      trails[i].setAttribute("opacity", signalOpacity * (1 - lock));
       dot.setAttribute("cx", px);
       dot.setAttribute("cy", py);
       dot.setAttribute("opacity", signalOpacity);
@@ -304,7 +344,7 @@ function rotatingEarth(image) {
   };
   reduced.onchange = () => {
     paused = reduced.matches;
-    if (paused) elapsed = 1700;
+    if (paused) elapsed = stillFrame;
     sync();
   };
   narrow.onchange = sync;
