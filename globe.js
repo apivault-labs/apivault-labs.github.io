@@ -147,16 +147,11 @@ function rotatingEarth(image) {
     const img = new Image();
     img.src = "brands/" + logo + ".svg";
   }
-  const rear = figure.querySelectorAll("g[mask] path");
-  const orbits = [...figure.querySelectorAll(".front path")].map((left, i) => {
-    const right = left.cloneNode();
-    left.after(right);
-    for (const path of [left, right, rear[i]]) {
-      path.setAttribute("pathLength", "1");
-      path.setAttribute("stroke-linecap", "round");
-    }
-    return { left, right, back: rear[i] };
-  });
+  const orbits = [...figure.querySelectorAll(".front path")];
+  for (const path of orbits) {
+    path.setAttribute("pathLength", "1");
+    path.setAttribute("stroke-linecap", "round");
+  }
   let orbitKey = "";
   const flash = figure.querySelector(".pin-flash");
   const halo = flash.querySelector(".halo");
@@ -224,6 +219,7 @@ function rotatingEarth(image) {
   }
 
   const meeting = 1450;
+  const drawDuration = 900;
   const departure = 3050;
   const stillFrame = () => (narrow.matches ? 1 : 2) * interval + departure;
   let paused = reduced.matches,
@@ -246,7 +242,7 @@ function rotatingEarth(image) {
     const active = step % count;
     const { x, y } = project(step, count);
     anchors[2].style.display = count === 2 ? "none" : "";
-    paintOrbits(step, count, t);
+    paintOrbits(step, count, t, x, y);
 
     cards.slice(0, count).forEach((card, i) => {
       // Only the card at the intersection changes. Keep the others readable.
@@ -333,55 +329,31 @@ function rotatingEarth(image) {
     }
   }
 
-  // Aim once at the future position of the pin. The visible arcs stay fixed.
-  function setOrbits(step, count) {
-    const when = step * interval + meeting;
-    const { x, y } = project(step, count, when);
-    orbits.forEach(({ left, right, back }, i) => {
-      const angle = [-0.55, 0.46, 1.35][i] + 0.26 * Math.sin(when / 3600 + i);
-      const c = Math.cos(angle),
-        s = Math.sin(angle),
-        radius = 248 - i * 7;
-      const along = (x - 280) * c + (y - 240) * s;
-      const across = (y - 240) * c - (x - 280) * s;
-      const minor = across / Math.sqrt(1 - (along / radius) ** 2);
-      const start = [280 + radius * c, 240 + radius * s];
-      const end = [280 - radius * c, 240 - radius * s];
-      const arc =
-        " A" +
-        radius +
-        " " +
-        Math.max(0.01, Math.abs(minor)) +
-        " " +
-        (angle * 180) / Math.PI +
-        " 0 ";
-      const forward = minor >= 0 ? "1 " : "0 ";
-      const reverse = minor >= 0 ? "0 " : "1 ";
-      const pin = [x, y];
-      left.setAttribute("d", "M" + start + arc + forward + pin);
-      right.setAttribute("d", "M" + end + arc + reverse + pin);
-      back.setAttribute("d", "M" + start + arc + reverse + end);
-    });
-  }
-
-  function paintOrbits(step, count, t) {
+  // Keep the entry and bend fixed. Only the tip follows the rotating pin.
+  let curves = [];
+  function paintOrbits(step, count, t, x, y) {
     const key = step + ":" + count;
     if (orbitKey !== key) {
-      setOrbits(step, count);
+      const pin = project(step, count, step * interval + meeting);
+      curves = orbits.map((_, i) => {
+        const angle = step * 0.83 + (i * 2 * Math.PI) / 3;
+        const c = Math.cos(angle),
+          s = Math.sin(angle);
+        const start = [280 + 245 * c, 240 + 222 * s];
+        const bend = [start[0] - 88 * s, start[1] + 88 * c];
+        const approach = [pin.x + 95 * c - 54 * s, pin.y + 95 * s + 54 * c];
+        return "M" + start + " C" + bend + " " + approach + " ";
+      });
       orbitKey = key;
     }
-    orbits.forEach(({ left, right, back }, i) => {
-      const delay = i * 135;
-      const fade = 1 - ease((t - 2200 - delay) / 1350);
-      const rearProgress = ease((t - delay) / 560);
-      back.setAttribute("stroke-dasharray", rearProgress + " 2");
-      back.setAttribute("opacity", rearProgress * fade);
-      for (const path of [left, right]) {
-        const start = delay + 120 + (path === right ? 120 : 0);
-        const progress = ease((t - start) / (meeting - start));
-        path.setAttribute("stroke-dasharray", progress + " 2");
-        path.setAttribute("opacity", fade * Math.min(1, progress * 8));
-      }
+    orbits.forEach((path, i) => {
+      const delay = meeting - drawDuration + 80 * i;
+      const progress = ease((t - delay) / (meeting - delay));
+      const fade = 1 - ease((t - meeting - 230 - 80 * i) / 680);
+      path.setAttribute("opacity", fade * Math.min(1, progress * 8));
+      if (fade === 0) return;
+      path.setAttribute("d", curves[i] + x + "," + y);
+      path.setAttribute("stroke-dasharray", progress + " 2");
     });
   }
   function tick(now) {

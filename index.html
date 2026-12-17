@@ -103,10 +103,6 @@
             <img class="earth" src="earth.webp" alt="" fetchpriority="high" />
             <svg viewBox="0 0 560 480" aria-hidden="true">
               <defs>
-                <mask id="behind">
-                  <rect width="560" height="480" fill="white" />
-                  <circle cx="280" cy="240" r="199" />
-                </mask>
                 <radialGradient
                   id="track"
                   gradientUnits="userSpaceOnUse"
@@ -125,11 +121,6 @@
                 </radialGradient>
               </defs>
               <g fill="none" stroke-width="1.6">
-                <g mask="url(#behind)" stroke="#4989fa" opacity=".65">
-                  <path />
-                  <path />
-                  <path />
-                </g>
                 <g class="front" stroke="url(#track)" opacity=".86">
                   <path />
                   <path />
@@ -363,10 +354,10 @@
       </article>
     </template>
 
-    <script src="globe.js?v=15" defer></script>
+    <script src="globe.js?v=16" defer></script>
     <script src="card-copy.js" defer></script>
     <script src="showcase.js" defer></script>
-    <script src="app.js?v=6" defer></script>
+    <script src="app.js?v=7" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

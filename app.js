@@ -104,7 +104,11 @@ function buildFilters() {
 
 function displayCopy(a) {
   const copy = typeof cardCopy !== "undefined" && cardCopy[a.name];
-  return copy || [a.title, a.description];
+  return [
+    a.title || copy?.[0] || a.name,
+    copy?.[1] || a.description,
+    copy?.[2],
+  ];
 }
 
 function filtered() {
@@ -113,7 +117,7 @@ function filtered() {
     (a) =>
       (activeCategory === "ALL" || a.categories?.includes(activeCategory)) &&
       (!q ||
-        `${a.username}/${a.name} ${a.title} ${a.description} ${displayCopy(a).slice(0, 2).join(" ")} ${(a.categories || []).join(" ")}`
+        `${a.username}/${a.name} ${a.title} ${a.description} ${displayCopy(a)[1]} ${(a.categories || []).join(" ")}`
           .toLowerCase()
           .includes(q)),
   );
