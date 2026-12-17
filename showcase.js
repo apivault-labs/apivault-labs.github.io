@@ -166,6 +166,40 @@ async function initShowcase(catalog, saved) {
       : "";
     return link;
   }
+  // Share the same dated growth comparison with the full catalog.
+  const trending = new Set(
+    modes[1][2]()
+      .slice(0, 10)
+      .map((a) => a.actor.name),
+  );
+  function publishBadges() {
+    for (const a of data) {
+      const age =
+        (Date.parse(today) - Date.parse(a.listed?.slice(0, 10))) / dayMs;
+      a.actor.badge =
+        age >= 0 && age < 30
+          ? "New"
+          : trending.has(a.actor.name) &&
+              Date.parse(today) - Date.parse(baseline) <= 45 * dayMs
+            ? "Trending"
+            : "";
+      a.actor.badgeInfo =
+        a.actor.badge === "New"
+          ? "Listed " + fmt(a.listed)
+          : baseline
+            ? "+" + a.change + " monthly users since " + fmt(baseline)
+            : "";
+      if (saved)
+        a.actor.stats = {
+          totalUsers: a.totalUsers,
+          actorReviewRating: a.actorReviewRating,
+          actorReviewCount: a.actorReviewCount,
+          totalUsers30Days: a.totalUsers30Days,
+        };
+    }
+    refreshBadges();
+  }
+  publishBadges();
   let selected = 0;
   function select(index) {
     selected = index;
@@ -246,6 +280,7 @@ async function initShowcase(catalog, saved) {
         if (r.ok) a.listed = (await r.json()).data.listedAt;
       } catch {}
     }
+    if (fresh.length) publishBadges();
     if (fresh.length && selected === 2) select(2);
   }
 }

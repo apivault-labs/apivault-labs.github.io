@@ -22,7 +22,6 @@ menu.onclick = () =>
 document.querySelector("#nav").onclick = () =>
   menu.setAttribute("aria-expanded", "false");
 let actors = [],
-  activeCategory = "ALL",
   visible = 12;
 const grid = document.querySelector("#actorGrid");
 const template = document.querySelector("#cardTemplate");
@@ -34,7 +33,7 @@ const loadMore = document.querySelector("#loadMore");
 let offline = false;
 
 const compact = (n) =>
-  n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n ?? "вЂ”");
+  n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n ?? "—");
 const symbols = {
   search: "M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   shop: "M3 9l2-6h14l2 6M4 12v9h16v-9M9 21v-6h6v6M3 9q3 6 6 0 3 6 6 0 3 6 6 0",
@@ -75,33 +74,6 @@ function toolIcon(node, slug, brand) {
   }
 }
 
-function buildFilters() {
-  const counts = actors.reduce((m, a) => {
-    (a.categories || ["OTHER"]).forEach((c) => (m[c] = (m[c] || 0) + 1));
-    return m;
-  }, {});
-  const keys = Object.keys(CATEGORY_LABELS)
-    .filter((k) => counts[k])
-    .sort((a, b) => counts[b] - counts[a]);
-  filters.innerHTML = "";
-  [["ALL", actors.length], ...keys.map((k) => [k, counts[k]])].forEach(
-    ([key, count]) => {
-      const b = document.createElement("button");
-      b.className = `filter${key === activeCategory ? " active" : ""}`;
-      b.textContent = `${key === "ALL" ? "All" : CATEGORY_LABELS[key] || key.replaceAll("_", " ")} Р’В· ${count}`;
-      b.setAttribute("aria-pressed", key === activeCategory);
-      b.onclick = () => {
-        activeCategory = key;
-        visible = 12;
-        buildFilters();
-        render();
-        filters.querySelector(".active").focus({ preventScroll: true });
-      };
-      filters.appendChild(b);
-    },
-  );
-}
-
 function displayCopy(a) {
   const copy = typeof cardCopy !== "undefined" && cardCopy[a.name];
   return [
@@ -111,38 +83,461 @@ function displayCopy(a) {
   ];
 }
 
-function filtered() {
-  const q = searchInput.value.trim().toLowerCase();
-  const list = actors.filter(
-    (a) =>
-      (activeCategory === "ALL" || a.categories?.includes(activeCategory)) &&
-      (!q ||
-        `${a.username}/${a.name} ${a.title} ${a.description} ${displayCopy(a)[1]} ${(a.categories || []).join(" ")}`
-          .toLowerCase()
-          .includes(q)),
+const $ = (id) => document.getElementById(id);
+const drawer = $("filterDrawer"),
+  prices = $("prices"),
+  suggestions = $("suggestions");
+const groups = {
+  category: "Categories",
+  platform: "Platforms",
+  rating: "Rating",
+  pricing: "Pricing",
+};
+const selected = {
+  category: new Set(),
+  platform: new Set(),
+  rating: new Set(),
+  pricing: new Set(),
+};
+const models = {
+  FREE: "Free",
+  PAY_PER_EVENT: "Pay per event",
+  PAY_PER_RESULT: "Pay per result",
+  FLAT_PRICE_PER_MONTH: "Monthly rental",
+};
+const platforms =
+  "Facebook|Google|Instagram|WhatsApp|YouTube|LinkedIn|Shopify|TikTok|WooCommerce|Amazon|Trustpilot|Reddit|Zillow|GitHub|Threads|Wix|Yelp|Indeed|Walmart|Temu|Substack|Glassdoor|Airbnb|Telegram|Pinterest|Crunchbase|WordPress|Upwork|Fiverr|BigCommerce|Squarespace|Magento|Bluesky|Steam|Bilibili|Joomla|Mailchimp".split(
+    "|",
   );
-  return list.sort((a, b) => {
-    if (sortSelect.value === "name") return a.title.localeCompare(b.title);
-    if (sortSelect.value === "rating")
+let bookmarks = new Set(),
+  onlySaved = false,
+  activeOption = -1;
+try {
+  bookmarks = new Set(JSON.parse(localStorage.getItem("av-saved") || "[]"));
+} catch {}
+const normalize = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+function prepare(a) {
+  const [title, copy, brand] = displayCopy(a);
+  const tags = a.categories || [];
+  a.category = tags.filter((c) => CATEGORY_LABELS[c]);
+  if (!a.category.length) a.category = ["OTHER"];
+  const names =
+    " " + normalize([a.name, title, brand, ...tags].join(" ")) + " ";
+  a.platform = platforms.filter((n) =>
+    names.includes(" " + n.toLowerCase() + " "),
+  );
+  if (tags.includes("X_TWITTER")) a.platform.push("X / Twitter");
+  if (tags.includes("GOOGLE_MAPS")) a.platform.push("Google Maps");
+  if (tags.includes("APPLE_APP_STORE")) a.platform.push("App Store");
+  if (tags.includes("GOOGLE_PLAY")) a.platform.push("Google Play");
+  if (!a.platform.length) a.platform = ["Other"];
+  const model = a.currentPricingInfo?.pricingModel;
+  a.pricing = [models[model] || "See Apify"];
+  const rating = a.stats?.actorReviewRating;
+  a.rating = [4, 4.5].filter((n) => rating >= n).map((n) => n + " & up");
+  const tasks = [];
+  if (
+    tags.includes("EMAIL_PHONE_EXTRACTION") ||
+    /emails?/i.test(title + " " + copy)
+  )
+    tasks.push("find emails email finder extract email");
+  if (
+    tags.includes("TRACK_PRODUCTS_AND_PRICES") ||
+    /prices?/i.test(title + " " + copy)
+  )
+    tasks.push("track prices price monitoring");
+  if (tags.includes("GENERATE_LEADS")) tasks.push("find leads");
+  a.search = normalize(
+    [
+      a.username,
+      a.name,
+      title,
+      copy,
+      a.description,
+      ...tags,
+      ...a.platform,
+      ...a.category.map((c) => CATEGORY_LABELS[c]),
+      ...tasks,
+    ].join(" "),
+  );
+}
+function matches(a, exclude) {
+  return (
+    (!onlySaved || bookmarks.has(a.name)) &&
+    Object.keys(groups).every(
+      (k) =>
+        k === exclude ||
+        !selected[k].size ||
+        a[k].some((v) => selected[k].has(v)),
+    )
+  );
+}
+function row(name, text, type = "checkbox") {
+  const label = document.createElement("label"),
+    input = document.createElement("input"),
+    count = document.createElement("small");
+  input.type = type;
+  input.name = name;
+  input.value = text;
+  label.append(
+    input,
+    document.createTextNode(CATEGORY_LABELS[text] || text),
+    count,
+  );
+  return { label, input, count };
+}
+const savedRow = row("saved", "Saved");
+savedRow.input.onchange = () => {
+  onlySaved = savedRow.input.checked;
+  resetPage();
+};
+function buildFilters() {
+  const facets = $("facets");
+  facets.replaceChildren(savedRow.label);
+  for (const [key, title] of Object.entries(groups)) {
+    const options = [...new Set(actors.flatMap((a) => a[key]))];
+    if (!options.length || (key === "pricing" && offline)) continue;
+    const counts = (v) => actors.filter((a) => a[key].includes(v)).length;
+    options.sort((a, b) =>
+      a === "Other" || a === "OTHER"
+        ? 1
+        : b === "Other" || b === "OTHER"
+          ? -1
+          : key === "rating"
+            ? a.localeCompare(b)
+            : counts(b) - counts(a) || a.localeCompare(b),
+    );
+    const section = document.createElement("fieldset"),
+      legend = document.createElement("legend");
+    legend.textContent = title;
+    section.append(legend);
+    if (key === "rating") options.unshift("Any rating");
+    for (const value of options) {
+      const { label, input } = row(
+        key,
+        value,
+        key === "rating" ? "radio" : "checkbox",
+      );
+      input.checked =
+        value === "Any rating"
+          ? !selected.rating.size
+          : selected[key].has(value);
+      input.onchange = () => {
+        if (key === "rating") selected.rating.clear();
+        if (input.checked && value !== "Any rating") selected[key].add(value);
+        else selected[key].delete(value);
+        resetPage();
+      };
+      section.append(label);
+    }
+    if (options.length > 7) {
+      const toggle = document.createElement("button");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "Show all (" + options.length + ")";
+      toggle.onclick = () => {
+        const full = section.classList.toggle("expanded");
+        toggle.textContent = full
+          ? "Show fewer"
+          : "Show all (" + options.length + ")";
+        toggle.setAttribute("aria-expanded", full);
+      };
+      section.append(toggle);
+    }
+    facets.append(section);
+  }
+}
+function updateCounts(list) {
+  savedRow.count.textContent = actors.filter((a) =>
+    bookmarks.has(a.name),
+  ).length;
+  for (const input of $("facets").querySelectorAll("fieldset input")) {
+    const key = input.name;
+    const n = list.filter(
+      (a) =>
+        matches(a, key) &&
+        (input.value === "Any rating" || a[key].includes(input.value)),
+    ).length;
+    input.parentElement.lastElementChild.textContent = n;
+    input.disabled = !n && !input.checked && input.value !== "Any rating";
+  }
+  const count =
+    Number(onlySaved) + Object.values(selected).reduce((n, v) => n + v.size, 0);
+  $("openFilters").textContent = count ? "Filters (" + count + ")" : "Filters";
+}
+function resetPage() {
+  visible = 12;
+  closeSuggestions();
+  render();
+}
+function clearFilters() {
+  onlySaved = false;
+  savedRow.input.checked = false;
+  Object.values(selected).forEach((set) => set.clear());
+  buildFilters();
+  resetPage();
+}
+$("resetFilters").onclick = clearFilters;
+function filtered() {
+  const words = normalize(searchInput.value).split(" ").filter(Boolean);
+  const exact = actors.find(
+    (a) =>
+      a.name === searchInput.value.trim().toLowerCase() && a.name.includes("-"),
+  );
+  const list = exact
+    ? [exact]
+    : actors.filter((a) => words.every((w) => a.search.includes(w)));
+  updateCounts(list);
+  const score = (a) =>
+    words.reduce(
+      (n, w) => n + Number(normalize(a.title || a.name).includes(w)),
+      0,
+    );
+  return list
+    .filter((a) => matches(a))
+    .sort((a, b) => {
+      if (sortSelect.value === "name") return a.title.localeCompare(b.title);
+      if (sortSelect.value === "rating")
+        return (
+          (b.stats?.actorReviewRating || 0) -
+            (a.stats?.actorReviewRating || 0) ||
+          (b.stats?.totalUsers || 0) - (a.stats?.totalUsers || 0)
+        );
+      if (sortSelect.value === "trending")
+        return (
+          (b.stats?.totalUsers30Days || 0) - (a.stats?.totalUsers30Days || 0)
+        );
       return (
-        (b.stats?.actorReviewRating || 0) - (a.stats?.actorReviewRating || 0) ||
+        score(b) - score(a) ||
         (b.stats?.totalUsers || 0) - (a.stats?.totalUsers || 0)
       );
-    if (sortSelect.value === "trending")
-      return (
-        (b.stats?.totalUsers30Days || 0) - (a.stats?.totalUsers30Days || 0)
-      );
-    return (b.stats?.totalUsers || 0) - (a.stats?.totalUsers || 0);
-  });
+    });
 }
-
-function render() {
+function actorIcon(el, a) {
+  const fallback = () => toolIcon(el, a.name, displayCopy(a)[2]);
+  if (!a.pictureUrl?.startsWith("https://images.apifyusercontent.com/"))
+    return fallback();
+  const img = new Image();
+  img.alt = "";
+  img.loading = "lazy";
+  img.onerror = fallback;
+  img.src = a.pictureUrl;
+  el.dataset.icon = "original";
+  el.replaceChildren(img);
+}
+const usd = (n) =>
+  "$" +
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 9,
+  });
+function rates(event) {
+  if (Number.isFinite(event.eventPriceUsd))
+    return [["All plans", event.eventPriceUsd]];
+  return Object.entries(event.eventTieredPricingUsd || {})
+    .map(([k, v]) => [k, v.tieredEventPriceUsd])
+    .filter(([, v]) => Number.isFinite(v));
+}
+function pricing(btn, a, url) {
+  const info = a.currentPricingInfo;
+  const events = Object.values(info?.pricingPerEvent?.actorChargeEvents || {});
+  const primary = events.find((e) => e.isPrimaryEvent);
+  const amounts = primary ? rates(primary).map(([, v]) => v) : [];
+  const min = Math.min(...amounts);
+  const caption = amounts.length
+    ? (min < Math.max(...amounts) ? "From " : "") +
+      usd(min * 1000) +
+      " / 1K events"
+    : a.pricing[0];
+  btn.textContent = caption;
+  if (primary)
+    btn.title =
+      primary.eventTitle +
+      " · Rate per 1,000 primary events. View all charges.";
+  btn.setAttribute("aria-label", "Pricing for " + a.title + ": " + caption);
+  btn.onclick = () => {
+    $("priceTitle").textContent = a.title;
+    const body = $("events");
+    body.replaceChildren();
+    function add(tag, text) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      body.append(el);
+    }
+    add("p", a.pricing[0] + (events.length ? " · USD per event" : ""));
+    for (const e of events) {
+      add("strong", e.eventTitle + (e.isPrimaryEvent ? " · Primary" : ""));
+      if (e.eventDescription) add("p", e.eventDescription);
+      for (const [plan, n] of rates(e)) {
+        const line = document.createElement("div"),
+          name = document.createElement("span");
+        name.textContent = plan === "FREE" ? "Free plan" : plan;
+        line.append(name, document.createTextNode(usd(n)));
+        body.append(line);
+      }
+    }
+    if (info?.isPPEPlatformUsagePaidByUser)
+      add("p", "Apify platform usage is charged separately.");
+    if (!events.length)
+      add("p", "Check Apify for platform usage and current terms.");
+    prices.querySelector("a").href = url;
+    prices.showModal();
+    prices.scrollTop = 0;
+  };
+}
+function showBadge(card, a) {
+  const badge = card.querySelector(".badge");
+  badge.hidden = !a.badge;
+  badge.textContent = a.badge || "";
+  badge.title = a.badgeInfo || "";
+  badge.dataset.kind = a.badge || "";
+}
+function refreshBadges() {
+  if (offline) {
+    actors.forEach(prepare);
+    buildFilters();
+    render();
+    return;
+  }
+  for (const card of grid.querySelectorAll(".actor-card"))
+    showBadge(
+      card,
+      actors.find((a) => a.name === card.dataset.name),
+    );
+}
+function bookmark(btn, a) {
+  const saved = bookmarks.has(a.name);
+  btn.setAttribute("aria-pressed", saved);
+  btn.title = (saved ? "Remove from saved: " : "Save: ") + a.title;
+  btn.setAttribute("aria-label", btn.title);
+  btn.onclick = () => {
+    if (saved) bookmarks.delete(a.name);
+    else bookmarks.add(a.name);
+    try {
+      localStorage.setItem("av-saved", JSON.stringify([...bookmarks]));
+    } catch {}
+    if (onlySaved) render();
+    else {
+      bookmark(btn, a);
+      savedRow.count.textContent = actors.filter((a) =>
+        bookmarks.has(a.name),
+      ).length;
+    }
+  };
+}
+function closeSuggestions() {
+  suggestions.hidden = true;
+  activeOption = -1;
+  searchInput.setAttribute("aria-expanded", "false");
+  searchInput.removeAttribute("aria-activedescendant");
+}
+function suggest(list) {
+  closeSuggestions();
+  if (
+    !searchInput.value.trim() ||
+    !list.length ||
+    document.activeElement !== searchInput
+  )
+    return;
+  suggestions.replaceChildren();
+  list.slice(0, 5).forEach((a, i) => {
+    const option = document.createElement("div"),
+      icon = document.createElement("span");
+    option.id = "suggest-" + i;
+    option.setAttribute("role", "option");
+    icon.className = "tool-logo";
+    actorIcon(icon, a);
+    option.append(icon, document.createTextNode(a.title));
+    option.onpointerdown = (e) => e.preventDefault();
+    option.onclick = () => {
+      searchInput.value = a.name;
+      resetPage();
+      searchInput.focus();
+      closeSuggestions();
+    };
+    suggestions.append(option);
+  });
+  suggestions.hidden = false;
+  searchInput.setAttribute("aria-expanded", "true");
+}
+searchInput.onkeydown = (e) => {
+  if (suggestions.hidden) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeSuggestions();
+  }
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (activeOption >= 0) suggestions.children[activeOption].click();
+    else closeSuggestions();
+  }
+  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+    e.preventDefault();
+    const n = suggestions.children.length;
+    activeOption =
+      activeOption < 0
+        ? e.key === "ArrowUp"
+          ? n - 1
+          : 0
+        : (activeOption + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+    [...suggestions.children].forEach((el, i) =>
+      el.setAttribute("aria-selected", activeOption === i),
+    );
+    const opt = suggestions.children[activeOption];
+    searchInput.setAttribute("aria-activedescendant", opt.id);
+    opt.scrollIntoView({ block: "nearest" });
+  }
+};
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest(".search")) closeSuggestions();
+});
+searchInput.onblur = closeSuggestions;
+$("openFilters").onclick = () => {
+  drawer.insertBefore(filters, drawer.querySelector("form"));
+  drawer.showModal();
+};
+drawer.onclose = () => $("rail").append(filters);
+matchMedia("(min-width: 941px)").onchange = (e) => {
+  if (e.matches) drawer.close();
+};
+for (const dialog of [drawer, prices]) {
+  dialog.querySelector(".dismiss").onclick = () => dialog.close();
+  dialog.onclick = (e) => {
+    if (e.target === dialog) {
+      const r = dialog.getBoundingClientRect();
+      if (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      )
+        dialog.close();
+    }
+  };
+}
+function render(autocomplete = false) {
   const list = filtered();
+  if (autocomplete) suggest(list);
+  $("applyFilters").textContent =
+    "Show " + list.length + " Actor" + (list.length === 1 ? "" : "s");
   grid.innerHTML = "";
   resultCount.textContent = `${list.length} Actor${list.length === 1 ? "" : "s"} found`;
   if (!list.length) {
     grid.innerHTML =
       '<div class="empty">No Actors match this search. Try a platform name or a broader category.</div>';
+    if (onlySaved && !bookmarks.size)
+      grid.firstChild.textContent =
+        "No saved Actors yet. Use the bookmark on a card to save it in this browser.";
+    const clear = document.createElement("button");
+    clear.textContent = "Clear search and filters";
+    clear.onclick = () => {
+      searchInput.value = "";
+      clearFilters();
+    };
+    grid.firstChild.append(clear);
     loadMore.hidden = true;
     return;
   }
@@ -152,8 +547,11 @@ function render() {
 
     const id = a.username + "/" + a.name;
     card.querySelector(".actor-id").textContent = id;
-    const [title, summary, brand] = displayCopy(a);
-    toolIcon(card.querySelector(".tool-logo"), a.name, brand);
+    const [title, summary] = displayCopy(a);
+    actorIcon(card.querySelector(".tool-logo"), a);
+    card.dataset.name = a.name;
+    showBadge(card, a);
+    bookmark(card.querySelector(".save"), a);
     card.querySelector("h3").textContent = title;
     card.querySelector("p").textContent = /under maintenance/i.test(
       a.description,
@@ -162,8 +560,8 @@ function render() {
       : summary;
     const users = card.querySelector(".users"),
       rating = card.querySelector(".rating");
-    users.hidden = offline || s.totalUsers == null;
-    rating.hidden = offline || !(s.actorReviewRating > 0);
+    users.hidden = s.totalUsers == null;
+    rating.hidden = !(s.actorReviewRating > 0);
     if (!users.hidden) {
       users.querySelector("b").textContent = compact(s.totalUsers);
       users.title = s.totalUsers.toLocaleString("en-US") + " users";
@@ -181,7 +579,8 @@ function render() {
     const link = card.querySelector(".card-link");
     link.href = "https://apify.com/" + a.username + "/" + a.name;
     link.setAttribute("aria-label", "Open " + title + " on Apify");
-    link.title = "Open on Apify В· " + id;
+    link.title = "Open on Apify · " + id;
+    pricing(card.querySelector(".event-price"), a, link.href);
     grid.appendChild(card);
   });
   loadMore.hidden = visible >= list.length;
@@ -216,11 +615,12 @@ async function init() {
     } catch {
       resultCount.textContent = "Catalog unavailable";
       grid.innerHTML =
-        '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify в†—</a></div>';
+        '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify ↗</a></div>';
       searchInput.disabled = sortSelect.disabled = true;
       return;
     }
   }
+  actors.forEach(prepare);
   buildFilters();
   render();
   initShowcase(actors, offline);
@@ -228,7 +628,7 @@ async function init() {
 
 searchInput.addEventListener("input", () => {
   visible = 12;
-  render();
+  render(true);
 });
 sortSelect.addEventListener("change", () => {
   visible = 12;
@@ -239,7 +639,12 @@ loadMore.addEventListener("click", () => {
   render();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "/" && document.activeElement !== searchInput) {
+  if (
+    e.key === "/" &&
+    !drawer.open &&
+    !prices.open &&
+    document.activeElement !== searchInput
+  ) {
     e.preventDefault();
     searchInput.focus();
   }
