@@ -28,7 +28,7 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="home.css?v=14" />
+    <link rel="stylesheet" href="home.css?v=15" />
     <link rel="icon" href="apivault.webp" />
     <meta
       property="og:image"
@@ -157,8 +157,18 @@
               </g>
               <g class="pin-flash" opacity="0">
                 <circle class="halo" fill="url(#pin-light)" />
-                <circle class="wave" fill="none" stroke="#dcffff" stroke-width="2" />
-                <circle class="core" fill="white" stroke="#22dfff" stroke-width="2.5" />
+                <circle
+                  class="wave"
+                  fill="none"
+                  stroke="#dcffff"
+                  stroke-width="2"
+                />
+                <circle
+                  class="core"
+                  fill="white"
+                  stroke="#22dfff"
+                  stroke-width="2.5"
+                />
               </g>
             </svg>
             <div class="results">
@@ -212,65 +222,27 @@
           <h2>Featured tools</h2>
           <a href="#catalog">View all tools →</a>
         </div>
-        <div class="grid picks">
+        <div id="showcase-controls" hidden>
+          <div
+            class="show-tabs"
+            role="tablist"
+            aria-label="Featured tools"
+          ></div>
+          <p id="show-context"></p>
+        </div>
+        <div id="showcase" class="grid picks" aria-label="Featured tools">
           <a
             href="https://apify.com/apivault_labs/google-maps-scraper-emails-contact-details-leads"
+            >Google Maps Scraper ↗</a
           >
-            <svg viewBox="0 0 40 40">
-              <path
-                fill="#16a765"
-                d="M20 39C18 30 6 24 6 15a14 14 0 1 1 28 0c0 9-12 15-14 24"
-              />
-              <path fill="#4285f4" d="M6 15A14 14 0 0 1 12 3.5L22 14 10 25Z" />
-              <path fill="#ea4335" d="M12 3.5Q21 -2 29 4L19 15Z" />
-              <path fill="#fbbc04" d="m10 25 19-21 4 6-20 19Z" />
-              <circle fill="white" cx="20" cy="15" r="5" />
-            </svg>
-            <h3>Google Maps Scraper</h3>
-            <p>
-              Find local businesses and collect addresses, phone numbers and
-              websites.
-            </p>
-          </a>
-          <a href="https://apify.com/apivault_labs/shopify-leads-database">
-            <svg viewBox="0 0 40 40">
-              <path
-                stroke="#74a729"
-                stroke-width="2"
-                fill="none"
-                d="M12 14Q16 -7 23 9M16 12Q20 -5 26 9"
-              />
-              <path fill="#88b934" d="M6 12 26 6l6 4 4 27-32-3Z" />
-              <path fill="#60912c" d="m26 6 6 4 4 27-10-2Z" />
-              <text
-                x="10"
-                y="30"
-                fill="white"
-                font-size="21"
-                font-weight="900"
-                font-style="italic"
-              >
-                S
-              </text>
-            </svg>
-            <h3>Shopify Leads Database</h3>
-            <p>
-              Build a list of Shopify stores by country and keyword, with
-              available contact details.
-            </p>
-          </a>
-          <a href="https://apify.com/apivault_labs/youtube-transcripts-scraper">
-            <svg viewBox="0 0 40 40">
-              <rect y="6" width="40" height="28" rx="8" fill="#ff0033" />
-              <path fill="white" d="M16 14v12l11-6Z" />
-            </svg>
-            <h3>YouTube Transcripts</h3>
-            <p>
-              Turn video captions into searchable text for research and
-              analysis.
-            </p>
-          </a>
+          <a href="https://apify.com/apivault_labs/shopify-leads-database"
+            >Shopify Leads Database ↗</a
+          >
+          <a href="https://apify.com/apivault_labs/youtube-transcripts-scraper"
+            >YouTube Transcripts ↗</a
+          >
         </div>
+        <div class="show-pages" aria-label="Choose a featured tool"></div>
       </section>
       <section class="catalog shell" id="catalog">
         <div class="section-heading">
@@ -398,7 +370,8 @@
 
     <script src="globe.js?v=12" defer></script>
     <script src="card-copy.js" defer></script>
-    <script src="app.js?v=5" defer></script>
+    <script src="showcase.js" defer></script>
+    <script src="app.js?v=6" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

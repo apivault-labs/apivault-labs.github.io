@@ -34,7 +34,7 @@ const loadMore = document.querySelector("#loadMore");
 let offline = false;
 
 const compact = (n) =>
-  n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n ?? "—");
+  n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n ?? "вЂ”");
 const symbols = {
   search: "M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   shop: "M3 9l2-6h14l2 6M4 12v9h16v-9M9 21v-6h6v6M3 9q3 6 6 0 3 6 6 0 3 6 6 0",
@@ -88,7 +88,7 @@ function buildFilters() {
     ([key, count]) => {
       const b = document.createElement("button");
       b.className = `filter${key === activeCategory ? " active" : ""}`;
-      b.textContent = `${key === "ALL" ? "All" : CATEGORY_LABELS[key] || key.replaceAll("_", " ")} В· ${count}`;
+      b.textContent = `${key === "ALL" ? "All" : CATEGORY_LABELS[key] || key.replaceAll("_", " ")} Р’В· ${count}`;
       b.setAttribute("aria-pressed", key === activeCategory);
       b.onclick = () => {
         activeCategory = key;
@@ -177,7 +177,7 @@ function render() {
     const link = card.querySelector(".card-link");
     link.href = "https://apify.com/" + a.username + "/" + a.name;
     link.setAttribute("aria-label", "Open " + title + " on Apify");
-    link.title = "Open on Apify · " + id;
+    link.title = "Open on Apify В· " + id;
     grid.appendChild(card);
   });
   loadMore.hidden = visible >= list.length;
@@ -212,13 +212,14 @@ async function init() {
     } catch {
       resultCount.textContent = "Catalog unavailable";
       grid.innerHTML =
-        '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify ↗</a></div>';
+        '<div class="empty"><a href="https://apify.com/apivault_labs">Browse tools on Apify в†—</a></div>';
       searchInput.disabled = sortSelect.disabled = true;
       return;
     }
   }
   buildFilters();
   render();
+  initShowcase(actors, offline);
 }
 
 searchInput.addEventListener("input", () => {
