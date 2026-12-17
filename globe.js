@@ -1,3 +1,7 @@
+// Shared by the texture sampler and the geographic marker projection.
+const tilt = (24 * Math.PI) / 180;
+const spin = (ms) => 12 + (360 * ms) / 52000;
+
 // Dotted equirectangular texture derived from Natural Earth land (world-atlas 110m).
 // Cache the sphere projection and lighting. Only longitude changes per frame.
 function rotatingEarth(image) {
@@ -49,8 +53,7 @@ function rotatingEarth(image) {
           0xff000000 | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0];
       }
     }
-    const tilt = (24 * Math.PI) / 180,
-      sin = Math.sin(tilt),
+    const sin = Math.sin(tilt),
       cos = Math.cos(tilt);
     for (let i = 0; i < uv.length; i++) {
       const x = (2 * ((i % size) + 0.5)) / size - 1,
@@ -68,7 +71,7 @@ function rotatingEarth(image) {
         ) << 8;
     }
     return (elapsed) => {
-      const position = 2048 * (12 / 360 + elapsed / 52000);
+      const position = (2048 * spin(elapsed)) / 360;
       const offset = Math.floor(position);
       const fraction = position - offset;
       for (let i = 0; i < uv.length; i++) {
@@ -140,47 +143,25 @@ function rotatingEarth(image) {
   const wave = figure.querySelector(".wave");
 
   const format = new Intl.NumberFormat("en-US");
-  // Each set stays in separate vertical bands so mixed rounds fit during swaps.
-  const desktopTargets = [
-    [
-      [25, 32],
-      [75, 59],
-      [29, 86],
-    ],
-    [
-      [49, 32],
-      [25, 59],
-      [68, 86],
-    ],
-    [
-      [73, 31],
-      [35, 59],
-      [55, 86],
-    ],
-    [
-      [36, 31],
-      [73, 59],
-      [27, 86],
-    ],
-  ];
-  const phoneTargets = [
-    [
-      [29, 38],
-      [71, 72],
-    ],
-    [
-      [68, 40],
-      [30, 75],
-    ],
-    [
-      [42, 35],
-      [67, 78],
-    ],
-    [
-      [60, 38],
-      [34, 71],
-    ],
-  ];
+  const anchors = [...figure.querySelectorAll(".anchors g")];
+  const radians = Math.PI / 180;
+  // Each sample gets a fixed geographic location for its entire lifetime.
+  // Choose the visible meridian at the middle of the sample's display.
+  function project(slot, event, count) {
+    const mobile = count === 2;
+    const lat = (mobile ? [34, -20] : [52, 12, -30])[slot] * radians;
+    const middle = event * interval + meeting + (count * interval) / 2;
+    const longitude = Math.round(spin(middle) / 8) * 8;
+    const delta = (longitude - spin(elapsed)) * radians;
+    const along = Math.cos(lat) * Math.cos(delta);
+    const depth = along * Math.cos(tilt) + Math.sin(lat) * Math.sin(tilt);
+    return {
+      x: 280 + 198.8 * Math.cos(lat) * Math.sin(delta),
+      y:
+        240 + 198.8 * (along * Math.sin(tilt) - Math.sin(lat) * Math.cos(tilt)),
+      depth,
+    };
+  }
   const interval = 4200;
   const meeting = 1450;
   const departure = 3050;
@@ -203,11 +184,8 @@ function rotatingEarth(image) {
     const step = Math.floor(elapsed / interval);
     const t = elapsed % interval;
     const active = step % count;
-    const targets = narrow.matches ? phoneTargets : desktopTargets;
-    const round = Math.floor(step / count);
-    const [u, v] = targets[round % targets.length][active];
-    const x = u * 5.6,
-      y = v * 4.8;
+    const { x, y } = project(active, step, count);
+    anchors[2].style.display = count === 2 ? "none" : "";
     const approach = ease(t / meeting);
     const release = ease((t - departure) / (interval - departure));
     const lock = approach * (1 - release);
@@ -224,9 +202,23 @@ function rotatingEarth(image) {
         0,
         Math.floor(lastStep / count) - (i === active && age < 0 ? 1 : 0),
       );
-      const [left, top] = targets[cycle % targets.length][i];
+      const pin = project(i, cycle * count + i, count);
+      const left = Math.max(
+        26,
+        Math.min(74, pin.x / 5.6 + (i === 1 ? 10 : -10)),
+      );
+      const top = pin.y / 4.8;
       card.style.setProperty("--x", left + "%");
       card.style.setProperty("--y", top + "%");
+      const anchor = anchors[i];
+      const line = anchor.firstElementChild,
+        marker = anchor.lastElementChild;
+      line.setAttribute("x1", left * 5.6);
+      line.setAttribute("y1", top * 4.8 - 21);
+      line.setAttribute("x2", pin.x);
+      line.setAttribute("y2", pin.y);
+      marker.setAttribute("cx", pin.x);
+      marker.setAttribute("cy", pin.y);
       const index = cycle <= 0 ? i : (i + cycle * count) % stories.length;
       const [logo, name, total, unit, slug] = stories[index];
       if (card.dataset.logo !== logo) {
@@ -244,14 +236,16 @@ function rotatingEarth(image) {
             ". Open on Apify",
         );
       }
-      const reveal = waiting
-        ? 0
-        : i !== active
-          ? 1
-          : age < 0
-            ? 1 - ease((age + 700) / 700)
-            : ease(age / 1050);
+      const reveal =
+        waiting || pin.depth <= 0
+          ? 0
+          : i !== active
+            ? 1
+            : age < 0
+              ? 1 - ease((age + 700) / 700)
+              : ease(age / 1050);
       card.style.visibility = reveal > 0 ? "visible" : "hidden";
+      anchor.setAttribute("opacity", reveal);
       card.style.opacity = reveal;
       card.style.setProperty("--zoom", 0.84 + 0.16 * reveal);
       const progress = arriving ? ease(age / 1500) : 1;
