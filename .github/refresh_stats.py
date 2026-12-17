@@ -21,9 +21,14 @@ def profile_metrics(page):
         if len(matches) != 1: raise ValueError(f"Missing or conflicting {name}")
         return matches.pop()
     total, monthly, actors = int(field("actorsTotalUsers")), int(field("activeUsers30Days")), int(field("actorsCount"))
-    rate = float(field("runSuccessRate", r"[0-9]+(?:\.[0-9]+)?"))
-    if not (0 <= monthly <= total and total > 0 and actors > 0 and 0 <= rate <= 1): raise ValueError("Inconsistent Apify profile metrics")
-    return {"totalUsers": total, "monthlyUsers": monthly, "publicActors": actors, "successfulRuns": round(rate * 100, 1)}
+    rate_matches = set(re.findall(r'"runSuccessRate":([0-9]+(?:\.[0-9]+)?)(?=[,}])', page))
+    rate = float(next(iter(rate_matches))) if len(rate_matches) == 1 else None
+    if not (0 <= monthly <= total and total > 0 and actors > 0 and (rate is None or 0 <= rate <= 1)):
+        raise ValueError("Inconsistent Apify profile metrics")
+    result = {"totalUsers": total, "monthlyUsers": monthly, "publicActors": actors}
+    if rate is not None:
+        result["successfulRuns"] = round(rate * 100, 1)
+    return result
 
 def actor_stat(name):
     data = json.loads(get(f"https://api.apify.com/v2/acts/apivault_labs~{name}"))["data"]
