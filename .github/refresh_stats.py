@@ -38,9 +38,35 @@ def actor_stat(name):
     number, unit = match.groups(); value = int(float(number) * (1_000_000 if unit.upper() == "M" else 1_000))
     return {"label": f"{number}{unit.upper()}+", "value": value}
 
+def store_leads():
+    actor = json.loads(get("https://api.apify.com/v2/acts/apivault_labs~website-leads-database"))["data"]
+    stats = actor.get("stats") or {}
+    now = datetime.now(timezone.utc)
+    active = [p for p in actor["pricingInfos"]
+              if datetime.fromisoformat(p["startedAt"].replace("Z", "+00:00")) <= now]
+    pricing = max(active, key=lambda p: p["startedAt"])
+    events = pricing.get("pricingPerEvent", {}).get("actorChargeEvents", {})
+    record = events.get("apify-default-dataset-item", {})
+    tiers = record.get("eventTieredPricingUsd", {})
+    rates = {t.get("tieredEventPriceUsd") for t in tiers.values()}
+    rate = next(iter(rates)) if len(rates) == 1 else record.get("eventPriceUsd")
+    count = re.search(r"([0-9.]+[MK][+]) Records", actor["title"])
+    return {
+        "rating": stats.get("actorReviewRating"),
+        "reviews": stats.get("actorReviewCount"),
+        "users": stats.get("totalUsers"),
+        "coverage": count.group(1) if count else None,
+        "rate": rate,
+        "start": events.get("apify-actor-start", {}).get("eventPriceUsd"),
+    }
+
 def main():
     today = datetime.now(timezone.utc).date().isoformat()
     stats = {"updatedAt": today, "sourceDate": today, "sourceLabel": f"Live Apify source records · updated {today}.", "profile": profile_metrics(get(PROFILE)), "platforms": {key: actor_stat(actor) for key, actor in ACTORS.items()}}
+    try:
+        stats["storeLeads"] = store_leads()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Store leads metadata unavailable: {error}")
     (ROOT / "stats.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(stats, indent=2))
 

@@ -750,7 +750,14 @@ function openPreview(a, link, caption) {
       Number(s.actorReviewRating).toFixed(1) +
         (s.actorReviewCount != null ? " (" + s.actorReviewCount + ")" : ""),
     );
-  preview.querySelector("a").href = link.href;
+  preview.querySelector(".preview-actions a").href = link.href;
+  if (a.name === "website-leads-database" && !document.querySelector("main.store")) {
+    const demo = document.createElement("a");
+    demo.href = "/actors/website-leads-database/";
+    demo.textContent = "Try the interactive store search →";
+    demo.style.cssText = "display:block;color:var(--blue);font-weight:700;margin-top:12px";
+    $("description").append(demo);
+  }
   const save = $("previewSave");
   function syncSave() {
     const saved = bookmarks.has(a.name);
