@@ -75,7 +75,7 @@
     <link rel="stylesheet" href="/theme.css?v=3" />
     <link rel="stylesheet" href="/catalog.css?v=2" />
     <link rel="stylesheet" href="/header.css" />
-    <link rel="stylesheet" href="./actor.css" />
+    <link rel="stylesheet" href="./actor.css?v=2" />
   </head>
   <body id="top">
     <header id="siteHeader">
@@ -225,6 +225,18 @@
               <a class="pricing" href="#cost">View pricing</a>
             </div>
             <section class="demo" aria-label="Interactive store search">
+              <div class="guidePointer" aria-hidden="true">
+                <svg width="26" height="30" viewBox="0 0 26 30">
+                  <path
+                    d="M2 2L23 14L14 16L10 26Z"
+                    fill="#1655ed"
+                    stroke="white"
+                    stroke-width="2.5"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <div class="choices" aria-hidden="true" hidden></div>
               <div class="demoTitle">
                 <h2>Store search</h2>
                 <button id="play" type="button">Replay demo</button>
@@ -252,6 +264,7 @@
                 ><button id="searchDemo">Search demo</button>
               </div>
               <div class="outputBar">
+                <div class="track" aria-hidden="true"></div>
                 <div id="formats" role="group" aria-label="Output format">
                   <button aria-pressed="true">Table</button
                   ><button aria-pressed="false">JSON</button
@@ -429,6 +442,6 @@
     <script src="/card-copy.js" defer></script>
     <script src="/app.js?v=12" defer></script>
     <script src="/header.js?v=2" defer></script>
-    <script src="./demo.js" defer></script>
+    <script src="./demo.js?v=2" defer></script>
   </body>
 </html>

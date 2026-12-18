@@ -85,7 +85,9 @@
     ].join("\r\n");
   }
   function addRow(item, motion) {
-    const tr = rows.insertRow();
+    const slot = rows.querySelector(".placeholder");
+    const tr = rows.insertRow(slot ? slot.sectionRowIndex : -1);
+    slot?.remove();
     if (motion) tr.className = "appear";
     for (const key of ["store", "platform", "email", "phone"]) {
       const cell = tr.insertCell();
@@ -135,20 +137,61 @@
         (!tel.checked || r.phone),
     );
   }
+  const pointer = demo.querySelector(".guidePointer");
+  const menu = demo.querySelector(".choices");
+  const search = byId("searchDemo");
+  const track = demo.querySelector(".track");
+  function aim(target, fraction = 0.72) {
+    const box = target.getBoundingClientRect(),
+      frame = demo.getBoundingClientRect();
+    const x = box.left - frame.left + box.width * fraction;
+    const y = box.top - frame.top + box.height * 0.6;
+    pointer.style.transform = "translate(" + x + "px," + y + "px)";
+    pointer.classList.add("visible");
+  }
+  // Let visitors pick a displayed option without clicking the controls behind it.
+  menu.addEventListener("click", (event) => {
+    const option = event.target.closest("div");
+    const index = Array.from(menu.children).indexOf(option);
+    if (index < 0) return;
+    const field = region.classList.contains("lit") ? region : shop;
+    field.selectedIndex = index;
+    run(false);
+    field.focus();
+  });
+  function tap() {
+    pointer.classList.remove("tap");
+    void pointer.offsetWidth;
+    pointer.classList.add("tap");
+  }
+  function dismiss() {
+    menu.hidden = true;
+    pointer.classList.remove("visible", "tap");
+    demo.querySelectorAll(".lit").forEach((el) => el.classList.remove("lit"));
+  }
+  function resultsLabel(count) {
+    return count + " sample " + (count === 1 ? "row" : "rows");
+  }
   function reset() {
     clearTimeout(timer);
     jobs = [];
     paused = false;
-    demo.classList.remove("busy");
-    demo.querySelectorAll(".lit").forEach((el) => el.classList.remove("lit"));
+    dismiss();
+    demo.classList.remove("busy", "paused", "complete");
+    track.style.transform = "scaleX(0)";
+    rows.querySelectorAll(".placeholder").forEach((row) => row.remove());
     play.textContent = reduced.matches ? "Reset filters" : "Replay demo";
   }
   function finish() {
     reset();
     const result = matches();
-    display(result);
-    status.textContent =
-      result.length + " sample " + (result.length === 1 ? "row" : "rows");
+    if (
+      shown.length !== result.length ||
+      result.some((item, i) => item !== shown[i])
+    )
+      display(result);
+    status.textContent = resultsLabel(result.length);
+    demo.classList.add("complete");
   }
   function schedule() {
     if (!jobs.length) {
@@ -157,6 +200,7 @@
     }
     if (paused) return;
     if (document.hidden) {
+      demo.classList.add("paused");
       paused = true;
       play.textContent = "Resume demo";
       return;
@@ -173,7 +217,7 @@
     remaining = Math.max(0, remaining - (performance.now() - started));
     paused = true;
     play.textContent = "Resume demo";
-    demo.classList.remove("busy");
+    demo.classList.add("paused");
   }
   function run(auto) {
     reset();
@@ -192,46 +236,104 @@
       return;
     }
     display([]);
-    demo.querySelector(".viewport").scrollTop = 0;
+
+    if (!table.hidden) {
+      for (let i = 0; i < 4; i++) {
+        const placeholder = rows.insertRow();
+        placeholder.className = "placeholder";
+        placeholder.setAttribute("aria-hidden", "true");
+        for (let j = 0; j < 4; j++)
+          placeholder.insertCell().append(document.createElement("i"));
+      }
+    }
+    demo.querySelector(".viewport").scrollTo(0, 0);
     play.textContent = "Pause demo";
     status.textContent = auto ? "Setting filters…" : "Searching samples…";
     const step = (ms, fn) => jobs.push([ms, fn]);
     if (auto) {
-      const select = (field, value) => {
-        demo.querySelector(".lit")?.classList.remove("lit");
-        field.classList.add("lit");
-        field.value = value;
-      };
-      step(500, () => select(region, "US"));
-      step(680, () => select(shop, "Shopify"));
-      step(640, () => {
-        shop.classList.remove("lit");
+      function select(field, value) {
+        step(280, () => aim(field));
+        step(440, () => {
+          tap();
+          field.classList.add("lit");
+          const rect = field.getBoundingClientRect(),
+            frame = demo.getBoundingClientRect();
+          menu.style.left = rect.left - frame.left - 1 + "px";
+          menu.style.top = rect.bottom - frame.top + 4 + "px";
+          menu.style.width = rect.width + "px";
+          menu.replaceChildren(
+            ...Array.from(field.options, (option) => {
+              const line = document.createElement("div");
+              line.textContent = option.textContent;
+              if (field === shop && option.value) {
+                const logo = new Image();
+                logo.src =
+                  option.value === "Shopify"
+                    ? "/brands/shopify.svg"
+                    : "/brands/woo-mark.svg";
+                logo.alt = "";
+                line.prepend(logo);
+              }
+              return line;
+            }),
+          );
+          menu.hidden = false;
+        });
+        step(240, () => aim(menu.children[1], 0.8));
+        step(310, () => menu.children[1].classList.add("picked"));
+        step(160, () => {
+          tap();
+          field.value = value;
+        });
+        step(260, () => {
+          menu.hidden = true;
+          field.classList.remove("lit");
+        });
+      }
+      select(region, "US");
+      select(shop, "Shopify");
+      step(130, () => aim(mail, 0.5));
+      step(460, () => {
+        tap();
         mail.checked = true;
         mail.classList.add("lit");
       });
+      step(410, () => {
+        mail.classList.remove("lit");
+        aim(search, 0.82);
+      });
+      step(460, () => {
+        tap();
+        search.classList.add("lit");
+      });
     }
     const result = auto ? sample.slice(0, 4) : matches();
-    step(auto ? 540 : 0, () => {
-      mail.classList.remove("lit");
+    step(auto ? 260 : 0, () => {
+      dismiss();
       demo.classList.add("busy");
+      track.style.transform = "scaleX(.12)";
       status.textContent = "Searching samples…";
     });
     result.forEach((_, i) =>
-      step(i ? Math.min(430, 1900 / result.length) : 630, () =>
-        display(result.slice(0, i + 1), true),
-      ),
+      step(i ? Math.min(520, 2350 / result.length) : 560, () => {
+        display(result.slice(0, i + 1), true);
+        track.style.transform =
+          "scaleX(" + (0.12 + (0.88 * (i + 1)) / result.length) + ")";
+        if (result.length <= 4) status.textContent = resultsLabel(i + 1);
+      }),
     );
-    step(480, () => {});
+    step(710, () => {});
     remaining = jobs[0][0];
     schedule();
   }
   play.onclick = () => {
-    if (!jobs.length) run(true);
-    else if (paused) {
+    if (!jobs.length) {
+      formats[0].click();
+      run(true);
+    } else if (paused) {
       paused = false;
       play.textContent = "Pause demo";
-      if (status.textContent.startsWith("Searching"))
-        demo.classList.add("busy");
+      demo.classList.remove("paused");
       schedule();
     } else pause();
   };
@@ -267,25 +369,35 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  // Stop scripted gestures when the layout changes or a visitor takes control.
+  let previousWidth = demo.clientWidth;
+  window.addEventListener("resize", () => {
+    if (previousWidth !== demo.clientWidth && jobs.length) finish();
+    previousWidth = demo.clientWidth;
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && jobs.length && !paused) pause();
   });
   reduced.onchange = () => {
     if (reduced.matches) finish();
+    else play.textContent = "Replay demo";
   };
   if (reduced.matches || !("IntersectionObserver" in window)) run(true);
   else {
     const start = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (!entries.some((entry) => entry.intersectionRatio >= 0.45)) return;
         start.disconnect();
         run(true);
       },
-      { threshold: 0.25 },
+      { threshold: 0.45 },
     );
     start.observe(demo);
     for (const action of ["pointerdown", "focusin"])
-      demo.addEventListener(action, () => start.disconnect(), { once: true });
+      demo.addEventListener(action, () => {
+        start.disconnect();
+        if (!jobs.length && !shown.length) finish();
+      }, { once: true });
   }
 
   let price;

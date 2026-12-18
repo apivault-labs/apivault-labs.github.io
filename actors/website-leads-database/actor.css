@@ -317,37 +317,217 @@
   color: var(--blue);
   font-weight: 750;
 }
-.demo.busy .outputBar {
+.demo {
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
 }
-.demo.busy .outputBar:after {
+.guidePointer,
+.choices {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+}
+.guidePointer {
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    transform 0.43s cubic-bezier(0.36, 0.03, 0.17, 1);
+  filter: drop-shadow(0 2px 3px #00154240);
+}
+.guidePointer.visible {
+  opacity: 1;
+}
+.guidePointer.tap:before {
   content: "";
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 40%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--blue), transparent);
-  animation: scan 1.1s linear infinite;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  animation: ripple 0.46s ease-out both;
 }
-.appear {
-  animation: appear 0.43s ease-out both;
+.guidePointer.tap svg {
+  animation: tap 0.28s ease-out;
 }
-@keyframes scan {
+@keyframes tap {
+  45% {
+    transform: scale(0.76);
+  }
+}
+@keyframes ripple {
   from {
-    transform: translateX(-100%);
+    transform: scale(0.18);
+    opacity: 0.9;
   }
   to {
-    transform: translateX(260%);
+    transform: scale(1.3);
+    opacity: 0;
   }
 }
-@keyframes appear {
+.choices {
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 4;
+  border-radius: 11px;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px #07193426;
+  transform-origin: top;
+  animation: openMenu 0.22s ease-out;
+}
+.choices div {
+  font-weight: 650;
+  font-size: 13px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  transition: background 0.15s;
+}
+.choices img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.choices .picked,
+.choices div:hover {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--paper));
+}
+@keyframes openMenu {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.88);
+  }
+}
+#searchDemo.lit {
+  animation: tapButton 0.26s ease;
+}
+@keyframes tapButton {
+  45% {
+    transform: scale(0.94);
+  }
+}
+.outputBar {
+  position: relative;
+}
+.track {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--blue);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+}
+.busy .track {
+  opacity: 1;
+  transition: transform 0.45s ease-out;
+}
+.demo .placeholder i {
+  display: block;
+  width: 75%;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--line);
+  opacity: 0.65;
+}
+.placeholder:nth-child(even) i {
+  width: 58%;
+}
+.placeholder td:nth-child(3) i {
+  width: 88%;
+}
+.busy .placeholder i {
+  animation: breathe 1s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.22;
+  }
+}
+.demo .appear td {
+  animation: reveal 0.49s cubic-bezier(0.16, 0.76, 0.25, 1) both;
+}
+.appear td:nth-child(2) {
+  animation-delay: 55ms;
+}
+.appear td:nth-child(3) {
+  animation-delay: 110ms;
+}
+.appear td:nth-child(4) {
+  animation-delay: 165ms;
+}
+@keyframes reveal {
   from {
     opacity: 0;
     transform: translateY(7px);
   }
+  40% {
+    background: color-mix(in srgb, var(--blue) 11%, transparent);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
 }
+.complete #status:before {
+  content: "✓ ";
+  color: var(--blue);
+}
+.complete #download {
+  animation: ready 0.58s ease-out;
+}
+@keyframes ready {
+  40% {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 3px #438dff45;
+  }
+}
+.demo.paused *,
+.demo.paused *:before {
+  animation-play-state: paused !important;
+}
+@media (min-width: 631px) {
+  .demo table {
+    table-layout: fixed;
+  }
+  .demo th:first-child {
+    width: 22%;
+  }
+  .demo th:nth-child(2) {
+    width: 24%;
+  }
+  .demo th:nth-child(3) {
+    width: 31%;
+  }
+  .demo td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 630px) {
+  .choices div {
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  .choices img {
+    width: 14px;
+  }
+  .choices div {
+    gap: 3px;
+  }
+}
+
 .below {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   align-items: start;
