@@ -17,7 +17,7 @@ async function initShowcase(catalog, saved) {
   }
   // Keep one public audience snapshot per visit day, in this browser only.
   const key = "av-audience-v1";
-  const today = saved ? "2026-12-17" : new Date().toISOString().slice(0, 10);
+  const today = saved ? catalog[0]?.savedAt || "2026-12-17" : new Date().toISOString().slice(0, 10);
   let history = {};
   try {
     history = JSON.parse(localStorage.getItem(key)) || {};
@@ -44,7 +44,7 @@ async function initShowcase(catalog, saved) {
         actorReviewRating,
         actorReviewCount,
       ] = snapshot;
-      const stats = saved
+      const stats = saved && !actor.savedAt
         ? { totalUsers, totalUsers30Days, actorReviewRating, actorReviewCount }
         : actor.stats || {};
       const series = [
@@ -189,7 +189,7 @@ async function initShowcase(catalog, saved) {
           : baseline
             ? "+" + a.change + " monthly users since " + fmt(baseline)
             : "";
-      if (saved)
+      if (saved && !a.actor.savedAt)
         a.actor.stats = {
           totalUsers: a.totalUsers,
           actorReviewRating: a.actorReviewRating,
@@ -210,7 +210,7 @@ async function initShowcase(catalog, saved) {
     });
     panel.setAttribute("aria-labelledby", "show-tab-" + index);
     const top = rank().slice(0, 3);
-    context.textContent = note + (saved ? " Saved Dec 17, 2026." : "");
+    context.textContent = note + (saved ? " Saved " + fmt(today) + "." : "");
     panel.replaceChildren(...top.map((a) => card(a, index)));
     if (!top.length) panel.textContent = "No matching data available.";
     panel.scrollLeft = 0;

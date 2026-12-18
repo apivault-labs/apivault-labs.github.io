@@ -6,7 +6,14 @@
     for (const [key, value] of Object.entries({total: profile.totalUsers, monthly: profile.monthlyUsers, actors: profile.publicActors})) {
       if (value != null) setText(`[data-stat="${key}"]`, format(value));
     }
-    if (profile.successfulRuns != null) setText('[data-stat="success"]', Number(profile.successfulRuns).toLocaleString("en-US", {maximumFractionDigits: 1}) + "%");
+    const date = document.querySelector("[data-stat-date]");
+    if (date && stats.updatedAt) {
+      date.dateTime = stats.updatedAt;
+      date.textContent = new Date(stats.updatedAt).toLocaleDateString("en-US", {
+        month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
+      });
+    }
+    setText('[data-stat="success"]', profile.successfulRuns == null ? "—" : Number(profile.successfulRuns).toLocaleString("en-US", {maximumFractionDigits: 1}) + "%");
     document.querySelectorAll("[data-platform-stat]").forEach((node) => {
       const platform = stats.platforms?.[node.dataset.platformStat];
       if (platform) node.textContent = platform.label;
@@ -25,6 +32,7 @@
         const label = cell.textContent;
         const percent = label.endsWith("%");
         const value = Number(label.replace(/[,%]/g, ""));
+        if (!Number.isFinite(value)) return () => {};
         const fixed = document.createElement("span");
         fixed.textContent = label;
         fixed.style.opacity = "0";

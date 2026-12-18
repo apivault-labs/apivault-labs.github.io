@@ -192,7 +192,7 @@ function buildFilters() {
   facets.replaceChildren(savedRow.label);
   for (const [key, title] of Object.entries(groups)) {
     const options = [...new Set(actors.flatMap((a) => a[key]))];
-    if (!options.length || (key === "pricing" && offline)) continue;
+    if (!options.length || (key === "pricing" && offline && !actors[0]?.savedAt)) continue;
     const counts = (v) => actors.filter((a) => a[key].includes(v)).length;
     options.sort((a, b) =>
       a === "Other" || a === "OTHER"
@@ -800,14 +800,16 @@ async function fetchCatalog() {
   const pages = [];
   const signal = AbortSignal.timeout(9000);
   do {
-    const response = await fetch(API + "&offset=" + pages.length, { signal });
+    const response = await fetch(API + "&offset=" + pages.length, { signal, cache: "no-cache" });
     if (!response.ok) throw Error("Store unavailable");
     const { data } = await response.json();
     if (!data.items.length) throw Error("Missing page");
     pages.push(...data.items);
     if (pages.length >= data.total) break;
   } while (true);
-  return [...new Map(pages.map((a) => [a.name, a])).values()];
+  if (new Set(pages.map(a => a.name)).size !== pages.length ||
+      pages.some(a => a.username !== "apivault_labs")) throw Error("Inconsistent Store results");
+  return pages;
 }
 
 async function init() {
@@ -818,9 +820,9 @@ async function init() {
   } catch {
     offline = true;
     try {
-      actors = await (await fetch("/catalog.json")).json();
+      actors = await (await fetch("/catalog.json", { cache: "no-cache" })).json();
       if (status) status.textContent = "Saved catalog";
-      if (grid) {
+      if (grid && !actors[0]?.savedAt) {
         sortSelect.value = "name";
         sortSelect.disabled = true;
       }

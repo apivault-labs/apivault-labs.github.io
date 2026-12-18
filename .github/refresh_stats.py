@@ -1,4 +1,4 @@
-"""Refresh stats.json from public Apify profile and Actor metadata."""
+"""Refresh statistics and the saved catalog from public Apify profile and Actor metadata."""
 import json
 import re
 from datetime import datetime, timezone
@@ -60,14 +60,80 @@ def store_leads():
         "start": events.get("apify-actor-start", {}).get("eventPriceUsd"),
     }
 
-def main():
-    today = datetime.now(timezone.utc).date().isoformat()
-    stats = {"updatedAt": today, "sourceDate": today, "sourceLabel": f"Live Apify source records · updated {today}.", "profile": profile_metrics(get(PROFILE)), "platforms": {key: actor_stat(actor) for key, actor in ACTORS.items()}}
+def refresh_catalog(today):
+    actors = {}
+    total = None
+    while total is None or len(actors) < total:
+        offset = len(actors)
+        url = f"https://api.apify.com/v2/store?username=apivault_labs&limit=100&offset={offset}"
+        page = json.loads(get(url))["data"]
+        if total is None:
+            total = page["total"]
+        if not total or total != page["total"] or not page["items"] or page["offset"] != offset:
+            raise ValueError("Incomplete or changing Store results")
+        for actor in page["items"]:
+            name = actor["name"]
+            if not name or name in actors or actor["username"] != "apivault_labs":
+                raise ValueError("Invalid or duplicate Store entry")
+            fields = ("name", "title", "description", "categories", "username",
+                      "pictureUrl", "stats", "currentPricingInfo")
+            actors[name] = {k: actor.get(k) for k in fields}
+            actors[name]["savedAt"] = today
+    if len(actors) != total:
+        raise ValueError("Unexpected Store result count")
+    rows = [actors[k] for k in sorted(actors)]
+    (ROOT / "catalog.json").write_text(
+        json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"Saved {total} public Store Actors")
+
+
+def update_home(profile, today):
+    path = ROOT / "index.html"
+    html = path.read_text(encoding="utf-8")
+    values = {"total": f"{profile['totalUsers']:,}", "monthly": f"{profile['monthlyUsers']:,}",
+              "actors": f"{profile['publicActors']:,}",
+              "success": f"{profile['successfulRuns']:g}%" if "successfulRuns" in profile else "—"}
+    for key, value in values.items():
+        html = re.sub(f'<dd data-stat="{key}">[^<]*</dd>', f'<dd data-stat="{key}">{value}</dd>', html)
+    date = datetime.fromisoformat(today)
+    label = f"{date:%b} {date.day}, {date.year}"
+    html = re.sub(r'<time data-stat-date [^>]+>[^<]*</time>',
+                  f'<time data-stat-date datetime="{today}">{label}</time>', html)
+    path.write_text(html, encoding="utf-8")
+
+
+def refresh_stats(today):
+    profile = profile_metrics(get(PROFILE))
+    stats = {"updatedAt": today, "profile": profile}
+    try:
+        stats["platforms"] = {key: actor_stat(actor) for key, actor in ACTORS.items()}
+        stats.update(sourceDate=today, sourceLabel=f"Live Apify source records · updated {today}.")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"::warning::Keeping previous platform counts: {error}")
+        previous = json.loads((ROOT / "stats.json").read_text(encoding="utf-8"))
+        for key in ("platforms", "sourceDate", "sourceLabel"):
+            stats[key] = previous[key]
     try:
         stats["storeLeads"] = store_leads()
     except (OSError, ValueError, KeyError, TypeError) as error:
-        print(f"Store leads metadata unavailable: {error}")
+        print(f"::warning::Store leads metadata unavailable: {error}")
+    update_home(profile, today)
     (ROOT / "stats.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(stats, indent=2))
+    print(profile)
 
-if __name__ == "__main__": main()
+
+def main():
+    today = datetime.now(timezone.utc).date().isoformat()
+    failed = []
+    for refresh in (refresh_stats, refresh_catalog):
+        try:
+            refresh(today)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"::error::{refresh.__name__}: {error}")
+            failed.append(refresh.__name__)
+    if failed:
+        raise SystemExit("Failed: " + ", ".join(failed))
+
+
+if __name__ == "__main__":
+    main()

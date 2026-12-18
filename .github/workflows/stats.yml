@@ -17,16 +17,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Fetch current public Apify statistics
+      - name: Fetch current public Apify statistics and catalog
         run: python3 .github/refresh_stats.py
-      - name: Publish changed statistics
+      - name: Publish successful refreshes
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! git diff --quiet -- stats.json; then
+          if ! git diff --quiet -- stats.json index.html catalog.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add stats.json
+            git add stats.json index.html catalog.json
             git commit -m "Refresh Apify statistics"
             git push origin HEAD:main
           fi
