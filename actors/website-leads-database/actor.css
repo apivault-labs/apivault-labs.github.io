@@ -754,7 +754,7 @@
     font-size: 0;
   }
   .demo th:nth-child(2):after {
-    content: "App";
+    content: "Src";
     font-size: 12px;
   }
 }
@@ -779,4 +779,18 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.storeFilters label { min-width: 0; }
+.store select { text-overflow: ellipsis; }
+.demo td .detail { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.demo td img, .choices img { background: white; border-radius: 4px; padding: 2px; }
+.choices div { overflow-wrap: anywhere; }
+.demo td:nth-child(2) { white-space: normal; }
+@media (max-width: 600px) {
+  .marks { gap: 6px; }
+  .marks img { width: 40px; height: 40px; }
+  .choices div { font-size: 11px; padding: 5px 3px; }
+  .storeFilters label { font-size: 12px; }
+  .demo td .detail { font-size: 10px; }
 }

@@ -1,9 +1,9 @@
 // Short display names and descriptions keyed by Apify slug.
 const cardCopy = {
   "website-leads-database": [
-    "Shopify & WooCommerce Leads",
-    "Search store records by country and filter for available emails and phone numbers.",
-    "shopify"
+    "Website Leads Database",
+    "Search 15 website sources by country, industry and technology for business emails and phones.",
+    null
   ],
   "tech-stack-lookup": [
     "Website Technology Lookup",

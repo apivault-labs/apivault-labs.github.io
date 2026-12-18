@@ -46,24 +46,41 @@
       "Maple Sky",
     ],
   };
+  const industry = byId("industry"), payment = byId("payment");
+  const logos = {
+    WordPress: "wordpress", Wix: "wix", Shopify: "shopify",
+    WooCommerce: "woo-mark", "WooCommerce Checkout": "woo-mark",
+    "ASP.NET": "dotnet", Mastercard: "mastercard", Squarespace: "squarespace",
+    Mailchimp: "mailchimp", Joomla: "joomla", PrestaShop: "prestashop",
+    Magento: "magento", BigCommerce: "bigcommerce", Angular: "angular",
+    "Mixed website datasets": "mixed",
+  };
+  const platforms = Object.keys(logos);
+  platforms.forEach(name => shop.add(new Option(name, name)));
+  const logoPath = name => "/brands/" + logos[name] + ".svg";
+  // Eight synthetic examples per country and source. No customer data.
   const sample = Object.entries(names).flatMap(([country, list]) =>
-    list.map((store, i) => {
-      const domain = store.replace(/[^a-z]/gi, "").toLowerCase() + ".example";
-      const prefix = {
-        US: "+1 415 555 01",
-        CA: "+1 416 555 01",
-        GB: "+44 20 7946 00",
-      }[country];
+    [...list, ...list.map(name => name + " Co")].flatMap((name, i) => platforms.map((platform, j) => {
+      const company = name;
+      const domain = name.replace(/[^a-z]/gi, "").toLowerCase() + (j + 1) + ".example";
+      const prefix = { US: "+1 415 555 01", CA: "+1 416 555 01", GB: "+44 20 7946 00" }[country];
       return {
-        store,
-        domain,
-        country,
-        platform: i < 4 ? "Shopify" : "WooCommerce",
-        email: i === 7 ? null : "hi@" + domain,
-        phone: i === 2 || i === 5 ? null : prefix + (10 + i),
+        company, domain, country, platform,
+        industry: industry.options[1 + i % 4].value,
+        payment: payment.options[1 + (i + j) % 3].value,
+        email: i % 8 === 7 ? null : "hi@" + domain,
+        phone: i % 8 === 2 || i % 8 === 5 ? null : prefix + String((i * 15 + j) % 100).padStart(2, "0"),
       };
-    }),
+    })),
   );
+  let scenario = 0;
+  const examples = [
+    ["CA", "Shopify", "", "Stripe"],
+    ["US", "WordPress", "Design", ""],
+    ["GB", "Wix", "", "PayPal"],
+    ["CA", "WooCommerce", "Retail", ""],
+    ["US", "Magento", "", "Square"],
+  ];
   let format = "Table",
     shown = [],
     jobs = [],
@@ -89,18 +106,22 @@
     const tr = rows.insertRow(slot ? slot.sectionRowIndex : -1);
     slot?.remove();
     if (motion) tr.className = "appear";
-    for (const key of ["store", "platform", "email", "phone"]) {
+    for (const key of ["company", "platform", "email", "phone"]) {
       const cell = tr.insertCell();
       if (key === "platform") {
         const img = new Image();
-        img.src =
-          "/brands/" +
-          (item.platform === "Shopify" ? "shopify" : "woo-mark") +
-          ".svg";
+        img.src = logoPath(item.platform);
+        cell.title = item.platform;
         img.alt = "";
         cell.append(img);
       }
       cell.append(item[key] || "—");
+      if (key === "company") {
+        const info = document.createElement("small");
+        info.className = "detail";
+        info.textContent = item.industry + " · " + item.payment;
+        cell.append(info);
+      }
       if (key === "email") {
         const phone = document.createElement("small");
         phone.textContent = item.phone || "—";
@@ -128,14 +149,12 @@
     }
     output();
   }
-  function matches() {
-    return sample.filter(
-      (r) =>
-        (!region.value || r.country === region.value) &&
-        (!shop.value || shop.value === r.platform) &&
-        (!mail.checked || r.email) &&
-        (!tel.checked || r.phone),
-    );
+  function matches(country = region.value, source = shop.value, sector = industry.value,
+    tech = payment.value, email = mail.checked, phone = tel.checked) {
+    return sample.filter(r =>
+      (!country || r.country === country) && (!source || r.platform === source) &&
+      (!sector || sector === r.industry) && (!tech || tech === r.payment) &&
+      (!email || r.email) && (!phone || r.phone));
   }
   const pointer = demo.querySelector(".guidePointer");
   const menu = demo.querySelector(".choices");
@@ -154,8 +173,9 @@
     const option = event.target.closest("div");
     const index = Array.from(menu.children).indexOf(option);
     if (index < 0) return;
-    const field = region.classList.contains("lit") ? region : shop;
-    field.selectedIndex = index;
+    const field = demo.querySelector("select.lit");
+    if (!field) return;
+    field.value = option.dataset.value;
     run(false);
     field.focus();
   });
@@ -180,7 +200,7 @@
     demo.classList.remove("busy", "paused", "complete");
     track.style.transform = "scaleX(0)";
     rows.querySelectorAll(".placeholder").forEach((row) => row.remove());
-    play.textContent = reduced.matches ? "Reset filters" : "Replay demo";
+    play.textContent = "Next example";
   }
   function finish() {
     reset();
@@ -190,7 +210,7 @@
       result.some((item, i) => item !== shown[i])
     )
       display(result);
-    status.textContent = resultsLabel(result.length);
+    status.textContent = result.length ? resultsLabel(result.length) : "No samples. Try fewer filters.";
     demo.classList.add("complete");
   }
   function schedule() {
@@ -221,13 +241,17 @@
   }
   function run(auto) {
     reset();
+    const [country, source, sector, tech] = examples[scenario];
     if (auto) {
-      region.value = shop.value = "";
+      scenario = (scenario + 1) % examples.length;
+      region.value = shop.value = industry.value = payment.value = "";
       mail.checked = tel.checked = false;
     }
     const setDefaults = () => {
-      region.value = "US";
-      shop.value = "Shopify";
+      region.value = country;
+      shop.value = source;
+      industry.value = sector;
+      payment.value = tech;
       mail.checked = true;
     };
     if (reduced.matches) {
@@ -252,6 +276,10 @@
     const step = (ms, fn) => jobs.push([ms, fn]);
     if (auto) {
       function select(field, value) {
+        const options = Array.from(field.options);
+        const index = options.findIndex(opt => opt.value === value);
+        const start = Math.max(0, Math.min(index - 1, options.length - 4));
+        const target = index - start;
         step(280, () => aim(field));
         step(440, () => {
           tap();
@@ -262,15 +290,14 @@
           menu.style.top = rect.bottom - frame.top + 4 + "px";
           menu.style.width = rect.width + "px";
           menu.replaceChildren(
-            ...Array.from(field.options, (option) => {
+            ...options.slice(start, start + 4).map((option) => {
+
               const line = document.createElement("div");
+              line.dataset.value = option.value;
               line.textContent = option.textContent;
               if (field === shop && option.value) {
                 const logo = new Image();
-                logo.src =
-                  option.value === "Shopify"
-                    ? "/brands/shopify.svg"
-                    : "/brands/woo-mark.svg";
+                logo.src = logoPath(option.value);
                 logo.alt = "";
                 line.prepend(logo);
               }
@@ -279,8 +306,8 @@
           );
           menu.hidden = false;
         });
-        step(240, () => aim(menu.children[1], 0.8));
-        step(310, () => menu.children[1].classList.add("picked"));
+        step(240, () => aim(menu.children[target], 0.8));
+        step(310, () => menu.children[target].classList.add("picked"));
         step(160, () => {
           tap();
           field.value = value;
@@ -290,8 +317,10 @@
           field.classList.remove("lit");
         });
       }
-      select(region, "US");
-      select(shop, "Shopify");
+      select(region, country);
+      select(shop, source);
+      if (sector) select(industry, sector);
+      if (tech) select(payment, tech);
       step(130, () => aim(mail, 0.5));
       step(460, () => {
         tap();
@@ -307,18 +336,18 @@
         search.classList.add("lit");
       });
     }
-    const result = auto ? sample.slice(0, 4) : matches();
+    const result = auto ? matches(country, source, sector, tech, true, false) : matches();
     step(auto ? 260 : 0, () => {
       dismiss();
       demo.classList.add("busy");
       track.style.transform = "scaleX(.12)";
       status.textContent = "Searching samples…";
     });
-    result.forEach((_, i) =>
-      step(i ? Math.min(520, 2350 / result.length) : 560, () => {
-        display(result.slice(0, i + 1), true);
+    result.slice(0, 6).forEach((_, i) =>
+      step(i ? Math.min(520, 1800 / Math.min(result.length, 6)) : 560, () => {
+        display(i === 5 ? result : result.slice(0, i + 1), true);
         track.style.transform =
-          "scaleX(" + (0.12 + (0.88 * (i + 1)) / result.length) + ")";
+          "scaleX(" + (0.12 + (0.88 * (i + 1)) / Math.min(result.length, 6)) + ")";
         if (result.length <= 4) status.textContent = resultsLabel(i + 1);
       }),
     );
@@ -337,7 +366,7 @@
       schedule();
     } else pause();
   };
-  for (const el of [region, shop, mail, tel]) {
+  for (const el of [region, shop, industry, payment, mail, tel]) {
     el.onchange = () => run(false);
     el.onpointerdown = el.onkeydown = () => {
       if (jobs.length) finish();
@@ -365,7 +394,7 @@
         type: json ? "application/json" : "text/csv;charset=utf-8",
       }),
     );
-    a.download = "sample-stores." + (json ? "json" : "csv");
+    a.download = "sample-websites." + (json ? "json" : "csv");
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -380,7 +409,7 @@
   });
   reduced.onchange = () => {
     if (reduced.matches) finish();
-    else play.textContent = "Replay demo";
+    else play.textContent = "Next example";
   };
   if (reduced.matches || !("IntersectionObserver" in window)) run(true);
   else {
@@ -435,7 +464,7 @@
       if (a.coverage)
         byId("coverage").textContent =
           a.coverage +
-          " indexed records across all sources, including other platforms. A store can appear in more than one source.";
+          " indexed records across 15 sources. A website can appear in more than one source.";
       if (!(a.rate > 0)) throw Error();
       price = a.rate;
       byId("rate").textContent =

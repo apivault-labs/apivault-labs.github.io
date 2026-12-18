@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Shopify & WooCommerce Leads | Apivault Labs</title>
+    <title>Website Leads Database — 73M+ Records, Emails &amp; Phones</title>
     <meta
       name="description"
-      content="Find stores by platform, country and available business contacts. Try a sample search, export rows and estimate your Apify cost."
+      content="Search 73M+ overlapping website records across 15 sources. Filter by country, industry and payment technology. Try a sample export."
     />
     <link
       rel="canonical"
@@ -14,7 +14,7 @@
     />
     <meta
       property="og:title"
-      content="Shopify & WooCommerce Leads | Apivault Labs"
+      content="Website Leads Database — 73M+ Records, Emails &amp; Phones"
     />
     <meta
       property="og:url"
@@ -22,7 +22,7 @@
     />
     <meta
       property="og:description"
-      content="Find stores by platform, country and available business contacts. Try a sample search, export rows and estimate your Apify cost."
+      content="Search 73M+ overlapping website records across 15 sources. Filter by country, industry and payment technology. Try a sample export."
     />
     <meta property="og:site_name" content="Apivault Labs" />
     <meta property="og:type" content="website" />
@@ -35,16 +35,16 @@
     <meta property="og:image:type" content="image/png" />
     <meta
       property="og:image:alt"
-      content="Shopify and WooCommerce store search with sample business contacts"
+      content="Website Leads Database with 73M+ indexed records across 15 sources"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="Shopify & WooCommerce Leads | Apivault Labs"
+      content="Website Leads Database — 73M+ Records, Emails &amp; Phones"
     />
     <meta
       name="twitter:description"
-      content="Find stores by platform, country and available business contacts. Try a sample search, export rows and estimate your Apify cost."
+      content="Search 73M+ overlapping website records across 15 sources. Filter by country, industry and payment technology. Try a sample export."
     />
     <meta
       name="twitter:image"
@@ -52,14 +52,14 @@
     />
     <meta
       name="twitter:image:alt"
-      content="Shopify and WooCommerce store search with sample business contacts"
+      content="Website Leads Database with 73M+ indexed records across 15 sources"
     />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Shopify & WooCommerce Leads | Apivault Labs",
-        "description": "Find stores by platform, country and available business contacts. Try a sample search, export rows and estimate your Apify cost.",
+        "name": "Website Leads Database — 73M+ Records, Emails & Phones",
+        "description": "Search 73M+ overlapping website records across 15 sources. Filter by country, industry and payment technology. Try a sample export.",
         "url": "https://apivault-labs.com/actors/website-leads-database/",
         "image": "https://apivault-labs.com/actors/website-leads-database/preview.png",
         "isPartOf": {
@@ -75,7 +75,7 @@
     <link rel="stylesheet" href="/theme.css?v=3" />
     <link rel="stylesheet" href="/catalog.css?v=2" />
     <link rel="stylesheet" href="/header.css" />
-    <link rel="stylesheet" href="./actor.css?v=2" />
+    <link rel="stylesheet" href="./actor.css?v=3" />
   </head>
   <body id="top">
     <header id="siteHeader">
@@ -195,20 +195,22 @@
       <div class="stage">
         <div class="shell">
           <nav class="trail" aria-label="Breadcrumb">
-            <a href="/">Home</a> / <a href="/#catalog">Actors</a> / Store leads
+            <a href="/">Home</a> / <a href="/#catalog">Actors</a> / Website leads
           </nav>
           <div class="spread">
             <div class="pitch">
               <div class="marks">
+                <img src="/brands/wordpress.svg" alt="WordPress" />
+                <img src="/brands/wix.svg" alt="Wix" />
+                <img src="/brands/magento.svg" alt="Magento" />
                 <img src="/brands/shopify.svg" alt="Shopify" /><img
                   src="/brands/woo-mark.svg"
                   alt="WooCommerce"
                 />
               </div>
-              <h1>Shopify &amp; WooCommerce Leads</h1>
+              <h1>Website Leads Database</h1>
               <p>
-                Find online stores by country and technology. Export domains,
-                business emails and phone numbers to a spreadsheet.
+                Search <strong>73M+ records across 15 sources</strong> for websites in your industry. Export domains, business emails and phone numbers.
               </p>
               <div class="proof">
                 <span id="rating"></span><span id="users"></span
@@ -224,7 +226,7 @@
               >
               <a class="pricing" href="#cost">View pricing</a>
             </div>
-            <section class="demo" aria-label="Interactive store search">
+            <section class="demo" aria-label="Interactive website search">
               <div class="guidePointer" aria-hidden="true">
                 <svg width="26" height="30" viewBox="0 0 26 30">
                   <path
@@ -238,8 +240,8 @@
               </div>
               <div class="choices" aria-hidden="true" hidden></div>
               <div class="demoTitle">
-                <h2>Store search</h2>
-                <button id="play" type="button">Replay demo</button>
+                <h2>Website search</h2>
+                <button id="play" type="button">Next example</button>
               </div>
               <div class="storeFilters">
                 <label
@@ -251,12 +253,13 @@
                   </select></label
                 >
                 <label
-                  >Platform<select id="shop">
-                    <option value="">All platforms</option>
-                    <option>Shopify</option>
-                    <option>WooCommerce</option>
+                  >Source<select id="shop">
+                    <option value="">All sources</option>
+
                   </select></label
                 >
+                <label>Industry<select id="industry"><option value="">All industries</option><option>Retail</option><option>Design</option><option>Food</option><option>Travel</option></select></label>
+                <label>Payment technology<select id="payment"><option value="">Any technology</option><option>Stripe</option><option>PayPal</option><option>Square</option></select></label>
               </div>
               <div class="checks">
                 <label><input id="mail" type="checkbox" /> Has email</label
@@ -292,8 +295,8 @@
                 <table>
                   <thead>
                     <tr>
-                      <th>Store</th>
-                      <th>Platform</th>
+                      <th>Company</th>
+                      <th>Source</th>
                       <th>Business email</th>
                       <th>Phone</th>
                     </tr>
@@ -304,7 +307,7 @@
               </div>
               <div class="demoFoot">
                 <span id="status" role="status">Sample data</span
-                ><span>Fictional stores · No charge</span>
+                ><span>Fictional data · No charge</span>
               </div>
               <noscript
                 >Enable JavaScript for the demo and cost estimate.</noscript
@@ -315,16 +318,18 @@
       </div>
       <div class="shell below">
         <section class="guide">
-          <h2>Build your store list</h2>
+          <h2>Build your lead list</h2>
           <p id="coverage">
-            The index covers multiple platforms. A store can appear in more than
+            The index covers multiple platforms. A website can appear in more than
             one source.
           </p>
           <details open>
-            <summary>Which stores can I find?</summary>
+            <summary>Which websites can I find?</summary>
             <p>
-              Choose a country and platform, then narrow the list by technology
-              or available email and phone fields. Use the count option to check
+              Choose from 15 sources including WordPress, Wix, Shopify, WooCommerce
+              and Mailchimp. Each source indicates where a record was indexed.
+              On Apify, filter by Vertical for industry or Payment Platforms for
+              payment technology. Use the count option to check
               the size of your audience before exporting.
             </p>
           </details>
@@ -333,7 +338,7 @@
             <p>
               Depending on the output preset, you can get the domain, country,
               platform, technologies and available business contacts. Some
-              stores have no published email or phone. The demo shows a
+              websites have no published email or phone. The demo shows a
               simplified selection of fields.
             </p>
           </details>
@@ -341,7 +346,7 @@
             <summary>How can I use this data?</summary>
             <p>
               A payments team can find Shopify stores in Canada using a specific
-              checkout technology. An agency can compare WooCommerce stores in
+              checkout technology. An agency can compare WordPress sites in
               the UK, remove duplicate domains and export a shortlist as CSV,
               JSON or Excel.
             </p>
@@ -442,6 +447,6 @@
     <script src="/card-copy.js" defer></script>
     <script src="/app.js?v=12" defer></script>
     <script src="/header.js?v=2" defer></script>
-    <script src="./demo.js?v=2" defer></script>
+    <script src="./demo.js?v=3" defer></script>
   </body>
 </html>
