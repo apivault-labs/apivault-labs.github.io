@@ -1,0 +1,37 @@
+name: Version Actor previews
+on:
+  push:
+    branches: [main]
+    paths:
+      - "actors/*/preview.png"
+      - "actors/*/index.html"
+      - ".github/version_previews.py"
+      - ".github/workflows/previews.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: refresh-apify-statistics
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: python3 .github/version_previews.py
+      - name: Publish new image versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- 'actors/*/index.html' 'actors/*/preview-*.png'
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Version Actor social images"
+            git push origin HEAD:main
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
