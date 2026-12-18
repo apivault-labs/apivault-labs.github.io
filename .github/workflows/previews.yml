@@ -6,6 +6,8 @@ on:
       - "actors/*/preview.png"
       - "actors/*/index.html"
       - ".github/version_previews.py"
+      - ".github/threads.json"
+      - ".github/threads.py"
       - ".github/workflows/previews.yml"
   workflow_dispatch:
 
@@ -23,11 +25,12 @@ jobs:
         with:
           ref: main
       - run: python3 .github/version_previews.py
+      - run: python3 .github/threads.py
       - name: Publish new image versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -- 'actors/*/index.html' 'actors/*/preview-*.png'
+          git add -- 'actors/*/index.html' 'actors/*/preview-*.png' 't/*/index.html'
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
