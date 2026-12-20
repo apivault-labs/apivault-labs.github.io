@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-20",
   "profile": {
-    "totalUsers": 9976,
-    "monthlyUsers": 1889,
+    "totalUsers": 10064,
+    "monthlyUsers": 1886,
     "publicActors": 127,
     "successfulRuns": 98.6
   },
@@ -28,12 +28,12 @@
       "value": 142000
     }
   },
-  "sourceDate": "2026-12-19",
-  "sourceLabel": "Live Apify source records \u00b7 updated 2026-12-19.",
+  "sourceDate": "2026-12-20",
+  "sourceLabel": "Live Apify source records \u00b7 updated 2026-12-20.",
   "storeLeads": {
     "rating": 4.999999999999999,
     "reviews": 2,
-    "users": 677,
+    "users": 678,
     "coverage": "73M+",
     "rate": 0.003,
     "start": 5e-05
