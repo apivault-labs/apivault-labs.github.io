@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2027-01-01",
+  "updatedAt": "2027-01-02",
   "profile": {
-    "totalUsers": 10898,
-    "monthlyUsers": 2122,
+    "totalUsers": 10941,
+    "monthlyUsers": 2081,
     "publicActors": 128,
-    "successfulRuns": 98.5
+    "successfulRuns": 98.3
   },
   "platforms": {
     "shopify": {
@@ -28,8 +28,8 @@
       "value": 142000
     }
   },
-  "sourceDate": "2027-01-01",
-  "sourceLabel": "Live Apify source records \u00b7 updated 2027-01-01.",
+  "sourceDate": "2027-01-02",
+  "sourceLabel": "Live Apify source records \u00b7 updated 2027-01-02.",
   "storeLeads": {
     "rating": 4.999999999999999,
     "reviews": 2,
